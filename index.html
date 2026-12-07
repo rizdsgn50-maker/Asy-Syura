@@ -6,15 +6,12 @@
   <title>Pondok Pesantren Online Asy-Syura</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
-  <!-- Three.js CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
-  <!-- Canvas Three.js 3D Background -->
   <canvas id="bg-canvas"></canvas>
 
   <!-- Navbar -->
@@ -26,19 +23,35 @@
         <small>Pesantren Digital & Kajian Rutin</small>
       </div>
     </div>
+
     <div class="nav-links" id="nav-links">
       <a href="#beranda">Beranda</a>
-      <a href="#moto">Moto & Visi</a>
+      <a href="#moto">Moto</a>
       <a href="#struktur">Pengurus</a>
+      <a href="#kegiatan-absensi">Agenda & Absensi</a>
       <a href="#dokumentasi">Dokumentasi</a>
-      <button class="btn-upload-trigger" id="open-upload-modal">
-        <i data-lucide="plus-circle"></i> Upload Kajian
-      </button>
+      <a href="#sedekah">Sedekah</a>
+
+      <div id="auth-nav-area" class="auth-nav-area">
+        <button class="btn-outline-gold" id="open-login-btn">
+          <i data-lucide="log-in"></i> Masuk
+        </button>
+      </div>
     </div>
+
     <button class="menu-toggle" id="menu-toggle" aria-label="Menu">
       <i data-lucide="menu"></i>
     </button>
   </nav>
+
+  <!-- Notifikasi Pengumuman Kajian Rutinan (Muncul untuk akun terdaftar) -->
+  <div id="announcement-banner" class="announcement-banner hidden">
+    <div class="announcement-inner">
+      <div class="announcement-badge"><i data-lucide="bell-ring"></i> Pengumuman Rutinan</div>
+      <div id="announcement-text"></div>
+    </div>
+    <button id="close-announcement-btn" class="close-btn-sm" title="Tutup"><i data-lucide="x"></i></button>
+  </div>
 
   <!-- Hero Section -->
   <header id="beranda" class="hero">
@@ -47,16 +60,16 @@
       <span class="pill">Komunitas Online Asy-Syura</span>
       <h2>Menghidupkan Tradisi Keilmuan Islam di Era Digital</h2>
       <p class="hero-desc">
-        Ruang ngaji daring, musyawarah keilmuan, dan syiar Islam rahmatan lil 'alamin yang dapat diakses kapan saja dan dari mana saja.
+        Ruang ngaji daring, musyawarah keilmuan, absensi majelis, dan syiar Islam yang terstruktur dan interaktif.
       </p>
       <div class="hero-actions">
-        <a href="#dokumentasi" class="btn-primary">Lihat Dokumentasi Kajian</a>
-        <a href="#struktur" class="btn-secondary">Kenali Pengurus</a>
+        <a href="#kegiatan-absensi" class="btn-primary">Agenda & Absensi</a>
+        <a href="#sedekah" class="btn-secondary">Salurkan Sedekah</a>
       </div>
     </div>
   </header>
 
-  <!-- Moto & Prinsip Section -->
+  <!-- Moto Section -->
   <section id="moto" class="section">
     <div class="section-header reveal">
       <span class="section-tag">Landasan Gerak</span>
@@ -85,89 +98,146 @@
         <p>Mengedepankan musyawarah, adab berdiskusi, dan ukhuwah antar santri daring.</p>
       </div>
       <div class="feature-card glass-card reveal">
-        <div class="icon-box"><i data-lucide="globe"></i></div>
-        <h4>Akses Tanpa Batas</h4>
-        <p>Belajar agama tetap berjalan di sela kesibukan kerja dan aktivitas harian santri.</p>
+        <div class="icon-box"><i data-lucide="shield-check"></i></div>
+        <h4>Manajemen Tertib</h4>
+        <p>Presensi berbasis bukti screenshot terverifikasi dan arsip dokumentasi terpusat.</p>
       </div>
     </div>
   </section>
 
-  <!-- Struktur Pengurus Section -->
+  <!-- Struktur Pengurus & Anggota (Interaktif Tap untuk Perkenalan & IG) -->
   <section id="struktur" class="section">
     <div class="section-header reveal">
       <span class="section-tag">Khidmah & Amanah</span>
-      <h3>Struktur Pengurus Pondok</h3>
-      <p>Khidmah bersama dalam mengelola majelis ilmu dan kegiatan santri online.</p>
+      <h3>Struktur Pengurus & Anggota</h3>
+      <p>Tap nama atau kolom anggota untuk melihat perkenalan singkat dan tautan Instagram pribadi.</p>
     </div>
 
-    <div class="org-tree">
-      <!-- Pimpinan / Pengasuh -->
-      <div class="org-level top-level reveal">
-        <div class="member-card glass-card highlight-gold">
-          <div class="avatar-ring">
-            <img src="https://api.dicebear.com/7.x/initials/svg?seed=PA&backgroundColor=064e3b&textColor=fbbf24" alt="Pengasuh">
-          </div>
-          <span class="role-badge">Pengasuh & Pembina</span>
-          <h4>Dewan Masyayikh Asy-Syura</h4>
-          <p>Penanggung Jawab Kurikulum & Sanad Kajian</p>
-        </div>
+    <div id="members-grid" class="members-grid"></div>
+  </section>
+
+  <!-- Agenda Rutinan, Pengumuman & Perabsensian -->
+  <section id="kegiatan-absensi" class="section">
+    <div class="section-header-flex reveal">
+      <div>
+        <span class="section-tag">Presensi Majelis</span>
+        <h3>Agenda Kajian Rutinan & Absensi</h3>
       </div>
+      <button id="admin-add-agenda-btn" class="btn-primary hidden">
+        <i data-lucide="calendar-plus"></i> Buat Agenda / Pengumuman
+      </button>
+    </div>
 
-      <!-- Pengurus Inti -->
-      <div class="org-level mid-level">
-        <div class="member-card glass-card reveal">
-          <div class="avatar-ring">
-            <img src="https://api.dicebear.com/7.x/initials/svg?seed=KL&backgroundColor=065f46&textColor=ffffff" alt="Ketua">
-          </div>
-          <span class="role-badge">Ketua Lurah Pondok</span>
-          <h4>Ust. Ahmad Fauzi</h4>
-          <p>Koordinator Umum & Program Kajian</p>
-        </div>
+    <div id="agenda-list" class="agenda-list"></div>
 
-        <div class="member-card glass-card reveal">
-          <div class="avatar-ring">
-            <img src="https://api.dicebear.com/7.x/initials/svg?seed=SK&backgroundColor=065f46&textColor=ffffff" alt="Sekretaris">
-          </div>
-          <span class="role-badge">Sekretaris & Admin</span>
-          <h4>Annisa Azizah</h4>
-          <p>Administrasi Santri & Jadwal Rutinan</p>
-        </div>
-
-        <div class="member-card glass-card reveal">
-          <div class="avatar-ring">
-            <img src="https://api.dicebear.com/7.x/initials/svg?seed=MD&backgroundColor=065f46&textColor=ffffff" alt="Media">
-          </div>
-          <span class="role-badge">Divisi Media & Syiar</span>
-          <h4>Tim Kreatif Asy-Syura</h4>
-          <p>Dokumentasi, Desain Flyer & Publikasi</p>
-        </div>
+    <!-- Riwayat / Status Absensi Member -->
+    <div class="glass-card attendance-panel reveal">
+      <div class="panel-header">
+        <h4><i data-lucide="clipboard-check"></i> Rekap & Status Absensi</h4>
+        <small id="attendance-hint">Login sebagai member untuk mengirim bukti screenshot absensi.</small>
       </div>
+      <div id="attendance-list" class="attendance-list"></div>
     </div>
   </section>
 
-  <!-- Dokumentasi Kajian Rutinan Section -->
+  <!-- Dokumentasi Kajian, Musyawarah & Pengumuman -->
   <section id="dokumentasi" class="section">
     <div class="section-header-flex reveal">
       <div>
         <span class="section-tag">Arsip Majelis</span>
-        <h3>Dokumentasi Kajian Rutinan</h3>
+        <h3>Dokumentasi & Publikasi</h3>
       </div>
-      <button class="btn-primary" id="open-upload-modal-2">
-        <i data-lucide="upload"></i> Tambah Dokumentasi
+      <button id="admin-upload-doc-btn" class="btn-primary hidden">
+        <i data-lucide="upload"></i> Upload Dokumen (Admin)
       </button>
     </div>
 
-    <!-- Filter Kategori -->
     <div class="filter-bar reveal">
       <button class="filter-btn active" data-filter="all">Semua</button>
-      <button class="filter-btn" data-filter="Kajian Umum">Kajian Umum</button>
-      <button class="filter-btn" data-filter="Kitab Kuning">Kitab Kuning</button>
+      <button class="filter-btn" data-filter="Kajian">Kajian</button>
       <button class="filter-btn" data-filter="Musyawarah">Musyawarah</button>
+      <button class="filter-btn" data-filter="Pengumuman">Pengumuman</button>
     </div>
 
-    <!-- Grid Galeri Dinamis dari Backend -->
-    <div id="gallery-container" class="gallery-grid">
-      <div class="loading-state">Memuat arsip dokumentasi kajian...</div>
+    <div id="gallery-container" class="gallery-grid"></div>
+  </section>
+
+  <!-- Menu Acara Sedekah -->
+  <section id="sedekah" class="section">
+    <div class="section-header-flex reveal">
+      <div>
+        <span class="section-tag">Infak & Amal Jariyah</span>
+        <h3>Acara Sedekah Asy-Syura</h3>
+      </div>
+      <button id="admin-edit-sedekah-btn" class="btn-outline-gold hidden">
+        <i data-lucide="edit-3"></i> Atur QR & Bank (Admin)
+      </button>
+    </div>
+
+    <div id="sedekah-display" class="sedekah-grid reveal"></div>
+  </section>
+
+  <!-- Dashboard Khusus Admin (Member Baru, Divisi, Pesan Konfirmasi Kunci Akun) -->
+  <section id="admin-dashboard" class="section hidden">
+    <div class="section-header reveal">
+      <span class="section-tag">Panel Pengelola</span>
+      <h3>Dashboard Admin Asy-Syura</h3>
+    </div>
+
+    <div class="admin-grid">
+      <!-- 1. Buat Akun Member & Label Divisi -->
+      <div class="glass-card admin-card">
+        <h4><i data-lucide="user-plus"></i> Tambah Member & Divisi</h4>
+        <form id="create-member-form">
+          <div class="form-group">
+            <label>Nama Lengkap</label>
+            <input type="text" id="new-member-name" placeholder="Nama anggota" required />
+          </div>
+          <div class="form-group">
+            <label>Email Akun</label>
+            <input type="email" id="new-member-email" placeholder="member@asysyura.id" required />
+          </div>
+          <div class="form-group">
+            <label>Password Awal</label>
+            <input type="password" id="new-member-pass" placeholder="Minimal 6 karakter" required />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Label Divisi (Custom)</label>
+              <input type="text" id="new-member-divisi" list="divisi-suggestions" placeholder="Contoh: Divisi Editing" required />
+              <datalist id="divisi-suggestions">
+                <option value="Divisi Editing">
+                <option value="Divisi Acara">
+                <option value="Divisi Media & Dokumentasi">
+                <option value="Divisi Dakwah & Kajian">
+                <option value="Divisi Humas & Sedekah">
+              </datalist>
+            </div>
+            <div class="form-group">
+              <label>Link Instagram</label>
+              <input type="text" id="new-member-ig" placeholder="https://instagram.com/username" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Perkenalan / Bio Singkat</label>
+            <textarea id="new-member-bio" rows="2" placeholder="Peran atau perkenalan singkat anggota..."></textarea>
+          </div>
+          <button type="submit" class="btn-primary full-width">Buat Akun Member</button>
+        </form>
+      </div>
+
+      <!-- 2. Pesan Konfirmasi Buka Kunci & Reset Password -->
+      <div class="glass-card admin-card">
+        <h4><i data-lucide="key-round"></i> Pesan Konfirmasi Buka Kunci Akun</h4>
+        <p class="muted-sm">Akun yang gagal login lebih dari 4x akan terkunci dan mengirim permintaan reset sandi ke sini.</p>
+        <div id="unlock-requests-list" class="requests-list"></div>
+      </div>
+    </div>
+
+    <!-- Daftar Akun Terdaftar -->
+    <div class="glass-card admin-card mt-2">
+      <h4><i data-lucide="users"></i> Daftar Akun Member & Pengurus</h4>
+      <div id="registered-users-list" class="users-table-wrap"></div>
     </div>
   </section>
 
@@ -180,67 +250,261 @@
     </div>
   </footer>
 
-  <!-- Modal Upload Dokumentasi (Backend Interface) -->
-  <div id="upload-modal" class="modal-backdrop hidden">
+  <!-- ================= MODALS ================= -->
+
+  <!-- Modal Login / Kunci Akun / Reset Password Tanpa Sandi Lama -->
+  <div id="auth-modal" class="modal-backdrop hidden">
     <div class="modal-box glass-card">
       <div class="modal-header">
-        <h4>Upload Dokumentasi Kajian</h4>
-        <button id="close-upload-modal" class="close-btn"><i data-lucide="x"></i></button>
+        <h4 id="auth-modal-title">Masuk Akun Asy-Syura</h4>
+        <button id="close-auth-modal" class="close-btn"><i data-lucide="x"></i></button>
       </div>
-      <form id="upload-form">
+
+      <!-- Form Login Normal -->
+      <form id="login-form">
         <div class="form-group">
-          <label>Kode Akses Pengurus (PIN)</label>
-          <input type="password" id="admin-pin" placeholder="Masukkan PIN Pengurus (Default: 1234)" required />
-        </div>
-        <div class="form-group">
-          <label>Judul Kajian</label>
-          <input type="text" id="kajian-title" placeholder="Contoh: Kajian Umum Kitab Nashaihul Ibad" required />
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>Pemateri</label>
-            <input type="text" id="kajian-speaker" placeholder="Nama Ustadz / Ustadzah" required />
-          </div>
-          <div class="form-group">
-            <label>Kategori</label>
-            <select id="kajian-category">
-              <option value="Kajian Umum">Kajian Umum</option>
-              <option value="Kitab Kuning">Kitab Kuning</option>
-              <option value="Musyawarah">Musyawarah</option>
-            </select>
-          </div>
+          <label>Email</label>
+          <input type="email" id="login-email" placeholder="Masukkan email" required />
         </div>
         <div class="form-group">
-          <label>Tanggal Pelaksanaan</label>
-          <input type="date" id="kajian-date" required />
+          <label>Kata Sandi</label>
+          <input type="password" id="login-password" placeholder="Masukkan kata sandi" required />
+        </div>
+        <div id="login-alert" class="alert-box hidden"></div>
+        <div id="lock-action-box" class="lock-box hidden">
+          <p>Akun terkunci karena gagal login lebih dari 4 kali. Reset kata sandi biasa dinonaktifkan.</p>
+          <button type="button" id="send-unlock-confirm-btn" class="btn-warning full-width">
+            Konfirmasi ke Admin (Kirim ke Dashboard Admin)
+          </button>
+        </div>
+        <button type="submit" class="btn-primary full-width mt-1">Masuk</button>
+      </form>
+
+      <!-- Form Reset Password Baru (Hanya muncul setelah Admin menyetujui konfirmasi) -->
+      <form id="direct-reset-form" class="hidden">
+        <p class="success-text">Konfirmasi telah disetujui Admin. Silakan masukkan kata sandi baru tanpa memasukkan sandi lama.</p>
+        <div class="form-group">
+          <label>Email Akun</label>
+          <input type="email" id="reset-target-email" readonly />
         </div>
         <div class="form-group">
-          <label>Pilih Foto Dokumentasi / Flyer</label>
-          <input type="file" id="kajian-image" accept="image/*" required />
-          <div id="image-preview-box" class="preview-box hidden">
-            <img id="image-preview" src="" alt="Preview" />
-          </div>
+          <label>Kata Sandi Baru</label>
+          <input type="password" id="new-password-input" placeholder="Minimal 6 karakter" required />
         </div>
-        <div class="form-group">
-          <label>Ringkasan / Catatan Singkat</label>
-          <textarea id="kajian-desc" rows="3" placeholder="Intisari kajian atau keterangan majelis..."></textarea>
-        </div>
-        <button type="submit" id="submit-btn" class="btn-primary full-width">
-          Simpan & Publikasikan
-        </button>
+        <button type="submit" class="btn-primary full-width">Simpan Kata Sandi Baru</button>
       </form>
     </div>
   </div>
 
-  <!-- Lightbox Preview Gambar -->
+  <!-- Modal Profil Member & Instagram (Ketika di-tap) -->
+  <div id="member-detail-modal" class="modal-backdrop hidden">
+    <div class="modal-box glass-card text-center">
+      <div class="modal-header">
+        <h4>Perkenalan Anggota</h4>
+        <button id="close-member-detail" class="close-btn"><i data-lucide="x"></i></button>
+      </div>
+      <div class="avatar-ring lg-avatar">
+        <img id="detail-avatar" src="" alt="Foto Anggota" />
+      </div>
+      <span id="detail-divisi" class="role-badge"></span>
+      <h3 id="detail-name"></h3>
+      <p id="detail-bio" class="detail-bio"></p>
+      <a id="detail-ig-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary full-width mt-1">
+        <i data-lucide="instagram"></i> Kunjungi Instagram Pribadi
+      </a>
+    </div>
+  </div>
+
+  <!-- Modal Pengaturan Profil Sendiri (Ganti Nama & Foto Profil) -->
+  <div id="profile-settings-modal" class="modal-backdrop hidden">
+    <div class="modal-box glass-card">
+      <div class="modal-header">
+        <h4>Pengaturan Profil Saya</h4>
+        <button id="close-profile-settings" class="close-btn"><i data-lucide="x"></i></button>
+      </div>
+      <form id="profile-settings-form">
+        <div class="form-group">
+          <label>Ganti Nama Lengkap</label>
+          <input type="text" id="edit-profile-name" required />
+        </div>
+        <div class="form-group">
+          <label>Ganti Foto Profil</label>
+          <input type="file" id="edit-profile-photo" accept="image/*" />
+          <div class="preview-box mt-1">
+            <img id="edit-profile-preview" src="" alt="Preview Profil" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Link Instagram (Opsional)</label>
+          <input type="text" id="edit-profile-ig" placeholder="https://instagram.com/..." />
+        </div>
+        <div class="form-group">
+          <label>Perkenalan Singkat</label>
+          <textarea id="edit-profile-bio" rows="2"></textarea>
+        </div>
+        <button type="submit" class="btn-primary full-width">Simpan Perubahan Profil</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Upload Dokumentasi (Khusus Admin) -->
+  <div id="upload-doc-modal" class="modal-backdrop hidden">
+    <div class="modal-box glass-card">
+      <div class="modal-header">
+        <h4>Upload Dokumen (Khusus Admin)</h4>
+        <button id="close-upload-doc" class="close-btn"><i data-lucide="x"></i></button>
+      </div>
+      <form id="upload-doc-form">
+        <div class="form-group">
+          <label>Jenis Dokumen</label>
+          <select id="doc-type">
+            <option value="Kajian">Dokumentasi Kajian</option>
+            <option value="Musyawarah">Dokumentasi Musyawarah</option>
+            <option value="Pengumuman">Pengumuman Tertentu</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Judul</label>
+          <input type="text" id="doc-title" placeholder="Judul kajian / musyawarah / pengumuman" required />
+        </div>
+        <div class="form-group">
+          <label>Tanggal</label>
+          <input type="date" id="doc-date" required />
+        </div>
+        <div class="form-group">
+          <label>Lampiran Gambar / Flyer / Dokumentasi</label>
+          <input type="file" id="doc-image" accept="image/*" required />
+          <div id="doc-preview-box" class="preview-box hidden">
+            <img id="doc-preview-img" src="" alt="Preview" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Isi / Keterangan</label>
+          <textarea id="doc-desc" rows="3" placeholder="Detail informasi, hasil musyawarah, atau isi pengumuman..."></textarea>
+        </div>
+        <button type="submit" class="btn-primary full-width">Publikasikan Dokumen</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Buat Agenda / Pengumuman Kajian Rutinan (Khusus Admin) -->
+  <div id="agenda-modal" class="modal-backdrop hidden">
+    <div class="modal-box glass-card">
+      <div class="modal-header">
+        <h4>Buat Agenda & Notifikasi Kajian</h4>
+        <button id="close-agenda-modal" class="close-btn"><i data-lucide="x"></i></button>
+      </div>
+      <form id="agenda-form">
+        <div class="form-group">
+          <label>Nama Kajian / Kegiatan</label>
+          <input type="text" id="agenda-title" placeholder="Contoh: Kajian Rutinan Malam Jumat" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Waktu / Tanggal</label>
+            <input type="text" id="agenda-time" placeholder="Jumat, 19.30 WIB" required />
+          </div>
+          <div class="form-group">
+            <label>Pemateri</label>
+            <input type="text" id="agenda-speaker" placeholder="Nama Ustadz/Ustadzah" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Pesan Pengumuman (Muncul di semua akun terdaftar)</label>
+          <textarea id="agenda-announcement" rows="2" placeholder="Akan segera dimulai kajian rutinan, siapkan catatan & bukti screenshot absensi..." required></textarea>
+        </div>
+        <button type="submit" class="btn-primary full-width">Terbitkan & Kirim Notifikasi</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Absensi Member (Wajib Login + Screenshot Bukti) -->
+  <div id="absensi-modal" class="modal-backdrop hidden">
+    <div class="modal-box glass-card">
+      <div class="modal-header">
+        <h4>Form Absensi Kajian</h4>
+        <button id="close-absensi-modal" class="close-btn"><i data-lucide="x"></i></button>
+      </div>
+      <form id="absensi-form">
+        <input type="hidden" id="absensi-agenda-id" />
+        <div class="form-group">
+          <label>Kegiatan</label>
+          <input type="text" id="absensi-agenda-title" readonly />
+        </div>
+        <div class="form-group">
+          <label>Bukti Screenshot Mengikuti Kajian (Wajib)</label>
+          <input type="file" id="absensi-screenshot" accept="image/*" required />
+          <div id="absensi-preview-box" class="preview-box hidden">
+            <img id="absensi-preview-img" src="" alt="Preview Screenshot" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Catatan Singkat Kehadiran</label>
+          <input type="text" id="absensi-note" placeholder="Contoh: Hadir dari awal sampai selesai" />
+        </div>
+        <button type="submit" class="btn-primary full-width">Kirim Absensi (Menunggu Persetujuan Admin)</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Atur QR & Rekening Bank Sedekah (Khusus Admin) -->
+  <div id="sedekah-modal" class="modal-backdrop hidden">
+    <div class="modal-box glass-card">
+      <div class="modal-header">
+        <h4>Pengaturan Acara Sedekah (Admin)</h4>
+        <button id="close-sedekah-modal" class="close-btn"><i data-lucide="x"></i></button>
+      </div>
+      <form id="sedekah-form">
+        <div class="form-group">
+          <label>Judul Acara Sedekah</label>
+          <input type="text" id="sedekah-title" placeholder="Sedekah Jumat & Operasional Majelis Asy-Syura" required />
+        </div>
+        <div class="form-group">
+          <label>Upload Gambar QRIS / QR Sedekah</label>
+          <input type="file" id="sedekah-qr-input" accept="image/*" />
+          <div id="sedekah-qr-preview-box" class="preview-box hidden">
+            <img id="sedekah-qr-preview" src="" alt="Preview QR" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nama Bank 1</label>
+            <input type="text" id="bank1-name" placeholder="Contoh: BSI / BCA / BRI" required />
+          </div>
+          <div class="form-group">
+            <label>No. Rekening 1</label>
+            <input type="text" id="bank1-num" placeholder="7123456789" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Atas Nama Rekening 1</label>
+          <input type="text" id="bank1-holder" placeholder="Yayasan / Komunitas Asy-Syura" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nama Bank 2 (Opsional)</label>
+            <input type="text" id="bank2-name" placeholder="Contoh: Mandiri / SeaBank" />
+          </div>
+          <div class="form-group">
+            <label>No. Rekening 2 (Opsional)</label>
+            <input type="text" id="bank2-num" placeholder="1310098765432" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Atas Nama Rekening 2</label>
+          <input type="text" id="bank2-holder" placeholder="Atas nama rekening ke-2" />
+        </div>
+        <button type="submit" class="btn-primary full-width">Simpan Data Sedekah</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Lightbox Gambar -->
   <div id="lightbox" class="modal-backdrop hidden">
     <div class="lightbox-content">
       <button id="close-lightbox" class="close-btn"><i data-lucide="x"></i></button>
-      <img id="lightbox-img" src="" alt="Detail Kajian" />
-      <div class="lightbox-caption">
-        <h4 id="lightbox-title"></h4>
-        <p id="lightbox-meta"></p>
-      </div>
+      <img id="lightbox-img" src="" alt="Preview" />
+      <p id="lightbox-caption" class="mt-1"></p>
     </div>
   </div>
 
