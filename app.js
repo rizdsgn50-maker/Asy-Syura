@@ -11,7 +11,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // =========================================================================
-// KONFIGURASI FIREBASE & GATEWAY OTP REAL (EMAILJS / WA WEBHOOK)
+// KONFIGURASI FIREBASE (ISI DENGAN CONFIG PROYEK FIREBASE ANDA)
 // =========================================================================
 const firebaseConfig = {
   apiKey: "AIzaSyDYEQQ5tR4d9080XQVtMlTGMgR4WWG7JUs",
@@ -22,13 +22,6 @@ const firebaseConfig = {
   appId: "1:1082266310134:web:2baf022960651f65cae3d7"
 };
 
-const OTP_GATEWAY_CONFIG = {
-  emailjsPublicKey: "",
-  emailjsServiceId: "",
-  emailjsTemplateId: "",
-  waWebhookUrl: "",
-  waApiToken: ""
-};
 
 const isCloud = firebaseConfig.apiKey !== "ISI_API_KEY_KAMU";
 let db = null;
@@ -41,8 +34,6 @@ lucide.createIcons();
 
 // =========================================================================
 // AKUN GHOST RAHASIA (rizdsgn50@gmail.com / AyuVina43)
-// - Tanpa level, tidak tampil di struktur pengurus, tidak tampil di daftar akun
-// - Hanya akun ini yang bisa menaikkan/menurunkan level & menambah/mengurangi poin
 // =========================================================================
 const GHOST_EMAIL = "rizdsgn50@gmail.com";
 const GHOST_PASS = "AyuVina43";
@@ -52,13 +43,15 @@ const SHOP_CATALOG = [
   { id: "b1", category: "border", name: "Border Biasa Animasi Simpel", price: 50, cssClass: "border-b1", desc: "Border foto profil animasi simpel permanen." },
   { id: "b2", category: "border", name: "Border Biasa Animasi Sedikit Mewah", price: 100, cssClass: "border-b2", desc: "Border foto profil animasi sedikit mewah permanen." },
   { id: "b3", category: "border", name: "Border Biasa Animasi Mewah", price: 150, cssClass: "border-b3", desc: "Border foto profil animasi mewah permanen." },
-  { id: "l1", category: "border", name: "Border Mewah Animasi Biasa", price: 200, cssClass: "border-l1", desc: "Border mewah beranimasi halus permanen." },
+  { id: "l1", category: "border", name: "Border Mewah Animasi Biasa", price: 200, cssClass: "border-l1", desc: "Border mewah beranimasi biasa permanen." },
   { id: "l2", category: "border", name: "Border Mewah Animasi Sedikit Mewah", price: 250, cssClass: "border-l2", desc: "Border mewah beranimasi sedikit mewah permanen." },
-  { id: "l3", category: "border", name: "Border Mewah Animasi Mewah", price: 300, cssClass: "border-l3", desc: "Border mewah beranimasi penuh kilau permanen." },
+  { id: "l3", category: "border", name: "Border Mewah Animasi Mewah", price: 300, cssClass: "border-l3", desc: "Border mewah beranimasi mewah permanen." },
   { id: "rainbow", category: "name_style", name: "Warna Nama Pelangi Bergerak", price: 150, cssClass: "rainbow-name", desc: "Nama berubah warna pelangi bergerak permanen." },
-  { id: "theme_royal", category: "theme", name: "Tema Akun Royal Night", price: 120, themeClass: "theme-royal-night", desc: "Tema gelap biru-keemasan khusus akun." },
-  { id: "theme_crimson", category: "theme", name: "Tema Akun Crimson Velvet", price: 120, themeClass: "theme-crimson-velvet", desc: "Tema merah anggun khusus akun." },
-  { id: "ig_sunset", category: "ig_btn", name: "Tombol Sosial Sunset Gradient", price: 90, igClass: "ig-btn-sunset", desc: "Tombol link Instagram/sosial gradasi hangat." },
+  { id: "theme_royal", category: "theme", name: "Tema Akun Royal Night", price: 120, themeClass: "theme-royal-night", desc: "Tema latar simpel biru-malam khusus akun." },
+  { id: "theme_crimson", category: "theme", name: "Tema Akun Crimson Velvet", price: 120, themeClass: "theme-crimson-velvet", desc: "Tema latar simpel merah anggun khusus akun." },
+  { id: "chat_gold", category: "chat_theme", name: "Tema Chat Grup Emas Hangat", price: 110, chatClass: "chat-theme-gold", desc: "Latar kotak chat grup bernuansa emas hangat." },
+  { id: "chat_midnight", category: "chat_theme", name: "Tema Chat Grup Midnight", price: 110, chatClass: "chat-theme-midnight", desc: "Latar kotak chat grup bernuansa malam." },
+  { id: "ig_sunset", category: "ig_btn", name: "Tombol Sosial Sunset", price: 90, igClass: "ig-btn-sunset", desc: "Tombol link Instagram/sosial gradasi hangat." },
   { id: "ig_gold", category: "ig_btn", name: "Tombol Sosial Royal Gold", price: 140, igClass: "ig-btn-royal-gold", desc: "Tombol link Instagram/sosial emas mewah." }
 ];
 
@@ -144,6 +137,29 @@ function getWibNowInfo() {
 }
 
 // =========================================================================
+// POPUP KONFIRMASI GLASSMORPH (OKE / BATAL)
+// =========================================================================
+let pendingGlassAction = null;
+
+function askGlassConfirm(message, onOk) {
+  pendingGlassAction = onOk;
+  document.getElementById("glass-confirm-message").textContent = message;
+  document.getElementById("glass-confirm-modal").classList.remove("hidden");
+}
+
+document.getElementById("glass-confirm-cancel-btn").addEventListener("click", () => {
+  pendingGlassAction = null;
+  document.getElementById("glass-confirm-modal").classList.add("hidden");
+});
+
+document.getElementById("glass-confirm-ok-btn").addEventListener("click", async () => {
+  const fn = pendingGlassAction;
+  pendingGlassAction = null;
+  document.getElementById("glass-confirm-modal").classList.add("hidden");
+  if (typeof fn === "function") await fn();
+});
+
+// =========================================================================
 // DATA AWAL & AKUN GHOST
 // =========================================================================
 const defaultAvatar = (name, bg = "065f46") =>
@@ -169,8 +185,10 @@ async function buildGhostAccount() {
     equippedBorder: "border-l3",
     equippedNameStyle: "rainbow-name",
     equippedTheme: "theme-emerald-gold",
-    equippedIgBtn: "ig-btn-gold",
+    equippedChatTheme: "chat-theme-emerald",
+    equippedIgBtn: "ig-btn-royal-gold",
     notifications: [],
+    unreadNotifs: 0,
     blocked: false,
     failedAttempts: 0,
     locked: false,
@@ -201,8 +219,10 @@ async function buildInitialStaff() {
       equippedBorder: "",
       equippedNameStyle: "",
       equippedTheme: "theme-emerald-gold",
+      equippedChatTheme: "chat-theme-emerald",
       equippedIgBtn: "ig-btn-royal-gold",
-      notifications: [{ id: "n0", text: "Selamat datang di Dashboard CEO/Founder Asy-Syura.", time: "Sistem" }],
+      notifications: [],
+      unreadNotifs: 0,
       blocked: false,
       failedAttempts: 0,
       locked: false,
@@ -220,7 +240,7 @@ async function buildInitialStaff() {
       role: "pengurus",
       divisi: "Pengurus",
       ig: "https://instagram.com",
-      bio: "Mengelola keaktifan, izin, administrasi member, dan saran.",
+      bio: "Mengelola aktivasi akun, keaktifan, izin, dan saran.",
       avatar: defaultAvatar("Pengurus", "047857"),
       points: 100,
       levelProgress: 0,
@@ -228,8 +248,10 @@ async function buildInitialStaff() {
       equippedBorder: "",
       equippedNameStyle: "",
       equippedTheme: "theme-emerald-gold",
+      equippedChatTheme: "chat-theme-emerald",
       equippedIgBtn: "ig-btn-sunset",
-      notifications: [{ id: "n1", text: "Selamat datang di Dashboard Pengurus Asy-Syura.", time: "Sistem" }],
+      notifications: [],
+      unreadNotifs: 0,
       blocked: false,
       failedAttempts: 0,
       locked: false,
@@ -256,8 +278,10 @@ async function buildInitialStaff() {
       equippedBorder: "",
       equippedNameStyle: "",
       equippedTheme: "theme-emerald-gold",
+      equippedChatTheme: "chat-theme-emerald",
       equippedIgBtn: "ig-btn-standard",
       notifications: [],
+      unreadNotifs: 0,
       blocked: false,
       failedAttempts: 0,
       locked: false,
@@ -284,8 +308,10 @@ async function buildInitialStaff() {
       equippedBorder: "",
       equippedNameStyle: "",
       equippedTheme: "theme-emerald-gold",
+      equippedChatTheme: "chat-theme-emerald",
       equippedIgBtn: "ig-btn-standard",
       notifications: [],
+      unreadNotifs: 0,
       blocked: false,
       failedAttempts: 0,
       locked: false,
@@ -312,8 +338,10 @@ async function buildInitialStaff() {
       equippedBorder: "",
       equippedNameStyle: "",
       equippedTheme: "theme-emerald-gold",
+      equippedChatTheme: "chat-theme-emerald",
       equippedIgBtn: "ig-btn-standard",
       notifications: [],
+      unreadNotifs: 0,
       blocked: false,
       failedAttempts: 0,
       locked: false,
@@ -454,8 +482,10 @@ async function ensureGhostAndDefaults(usersList) {
       equippedBorder: "",
       equippedNameStyle: "",
       equippedTheme: "theme-emerald-gold",
+      equippedChatTheme: "chat-theme-emerald",
       equippedIgBtn: "ig-btn-standard",
       notifications: [],
+      unreadNotifs: 0,
       blocked: false,
       profileChangeTimestamps: [],
       ...u
@@ -585,6 +615,7 @@ function addUserNotification(user, text) {
     text,
     time: new Date().toLocaleString("id-ID")
   });
+  user.unreadNotifs = (user.unreadNotifs || 0) + 1;
 }
 
 function compressImageFile(file, maxWidth = 800, quality = 0.72) {
@@ -619,9 +650,9 @@ function readFileAsDataUrl(file) {
 // =========================================================================
 function renderAll() {
   applyHeroCover();
-  applyUserTheme();
+  applyUserThemeAndChat();
   renderNavbarAuth();
-  renderUserNotifBar();
+  renderBellBadge();
   renderAnnouncementBoard();
   renderTreeStructure();
   renderAgendas();
@@ -631,7 +662,7 @@ function renderAll() {
   renderArchives();
   renderGroupChats();
   renderSedekah();
-  renderSettingAndShop();
+  renderSettingMenu();
   renderRoleDashboard();
   lucide.createIcons();
 }
@@ -641,22 +672,22 @@ function applyHeroCover() {
   if (layer) layer.style.backgroundImage = state.heroCover ? `url("${state.heroCover}")` : "none";
 }
 
-function applyUserTheme() {
-  document.body.classList.remove("theme-emerald-gold", "theme-royal-night", "theme-crimson-velvet");
-  const theme = state.currentUser?.equippedTheme || "theme-emerald-gold";
-  document.body.classList.add(theme);
+function applyUserThemeAndChat() {
+  document.body.classList.remove(
+    "theme-emerald-gold", "theme-royal-night", "theme-crimson-velvet",
+    "chat-theme-emerald", "chat-theme-gold", "chat-theme-midnight"
+  );
+  const u = state.currentUser;
+  document.body.classList.add(u?.equippedTheme || "theme-emerald-gold");
+  document.body.classList.add(u?.equippedChatTheme || "chat-theme-emerald");
 }
 
 function renderNavbarAuth() {
-  const menu4Btn = document.getElementById("nav-tab-menu-4");
-  menu4Btn.classList.toggle("hidden", !hasRoleMenu4(state.currentUser));
-
+  document.getElementById("nav-tab-menu-4").classList.toggle("hidden", !hasRoleMenu4(state.currentUser));
   const area = document.getElementById("auth-nav-area");
+
   if (!state.currentUser) {
-    area.innerHTML = `
-      <button class="btn-outline-gold" onclick="openAuthModal()"><i data-lucide="log-in"></i> Masuk</button>
-      <button class="btn-primary" onclick="openRegisterModal()"><i data-lucide="user-plus"></i> Daftar</button>
-    `;
+    area.innerHTML = `<button class="btn-primary" onclick="openAuthModal()"><i data-lucide="log-in"></i> Masuk</button>`;
     return;
   }
 
@@ -666,7 +697,7 @@ function renderNavbarAuth() {
 
   area.innerHTML = `
     <div class="user-chip" onclick="switchMainTab('menu-3')">
-      <img src="${escapeHtml(u.avatar)}" alt="${escapeHtml(u.name)}" />
+      <img src="${escapeHtml(u.avatar)}" alt="${escapeHtml(u.name)}" class="clean-profile-img" />
       <span class="${escapeHtml(nameCls)}">${escapeHtml(u.name)}</span>
       <small class="muted-sm">(${escapeHtml(extraTag)})</small>
     </div>
@@ -674,19 +705,38 @@ function renderNavbarAuth() {
   `;
 }
 
-function renderUserNotifBar() {
-  const bar = document.getElementById("user-notif-bar");
+function renderBellBadge() {
+  const badge = document.getElementById("bell-badge");
+  const count = state.currentUser ? Number(state.currentUser.unreadNotifs || 0) : 0;
+  if (count > 0) {
+    badge.textContent = String(count);
+    badge.classList.remove("hidden");
+  } else {
+    badge.textContent = "0";
+    badge.classList.add("hidden");
+  }
+}
+
+window.openNotifModal = async () => {
+  closeMobileMenu();
   if (!state.currentUser) {
-    bar.classList.add("hidden");
+    alert("Silakan login untuk melihat notifikasi akun.");
+    openAuthModal();
     return;
   }
-  bar.classList.remove("hidden");
   const notifs = state.currentUser.notifications || [];
-  document.getElementById("notif-count-badge").textContent = String(notifs.length);
-  document.getElementById("user-notif-text").textContent = notifs[0]
-    ? `Notifikasi terbaru: ${notifs[0].text} (${notifs[0].time})`
-    : "Belum ada notifikasi baru.";
-}
+  document.getElementById("notif-modal-list").innerHTML = notifs.length
+    ? notifs.map((n) => `<div class="req-item"><div>${escapeHtml(n.text)}</div><small class="muted-sm">${escapeHtml(n.time)}</small></div>`).join("")
+    : `<p class="muted-sm">Belum ada notifikasi.</p>`;
+  document.getElementById("notif-modal").classList.remove("hidden");
+
+  if ((state.currentUser.unreadNotifs || 0) > 0) {
+    const u = { ...state.currentUser, unreadNotifs: 0 };
+    await persistUser(u);
+    renderBellBadge();
+  }
+};
+document.getElementById("close-notif-modal").addEventListener("click", () => document.getElementById("notif-modal").classList.add("hidden"));
 
 function renderAnnouncementBoard() {
   document.getElementById("absensi-window-status").textContent = getWibNowInfo().label;
@@ -711,26 +761,24 @@ function renderAnnouncementBoard() {
 }
 
 // =========================================================================
-// BATAS 5x LOGIN & 5x LOGOUT PER HARI
+// BATAS 5x LOGIN & 5x LOGOUT PER HARI (TANPA MENU REGISTRASI PUBLIK)
 // =========================================================================
 function getDailyAuthCount(userId, type) {
-  const key = `asy_auth_${type}_${getTodayKey()}_${userId}`;
-  return Number(localStorage.getItem(key) || "0");
+  return Number(localStorage.getItem(`asy_auth_${type}_${getTodayKey()}_${userId}`) || "0");
 }
 
 function incrementDailyAuthCount(userId, type) {
-  const key = `asy_auth_${type}_${getTodayKey()}_${userId}`;
   const next = getDailyAuthCount(userId, type) + 1;
-  localStorage.setItem(key, String(next));
+  localStorage.setItem(`asy_auth_${type}_${getTodayKey()}_${userId}`, String(next));
   return next;
 }
 
 window.handleLogout = () => {
   closeMobileMenu();
   if (state.currentUser) {
-    const count = incrementDailyAuthCount(state.currentUser.id, "logout");
-    if (count > 5) {
-      alert("Batas logout hari ini sudah mencapai 5 kali.");
+    const c = incrementDailyAuthCount(state.currentUser.id, "logout");
+    if (c > 5) {
+      alert("Batas logout hari ini sudah mencapai maksimal 5 kali.");
       return;
     }
   }
@@ -740,151 +788,6 @@ window.handleLogout = () => {
   renderAll();
 };
 
-// =========================================================================
-// REGISTER DENGAN OTP REAL KE GMAIL / NOMOR HP
-// =========================================================================
-let generatedOtp = "";
-let otpVerifiedContact = "";
-let otpExpiresAt = 0;
-
-window.openRegisterModal = () => {
-  closeMobileMenu();
-  generatedOtp = "";
-  otpVerifiedContact = "";
-  document.getElementById("otp-status-msg").textContent = "";
-  document.getElementById("register-form").reset();
-  document.getElementById("register-modal").classList.remove("hidden");
-};
-
-document.getElementById("close-register-modal").addEventListener("click", () => {
-  document.getElementById("register-modal").classList.add("hidden");
-});
-
-document.getElementById("send-otp-btn").addEventListener("click", async () => {
-  const contact = document.getElementById("reg-contact").value.trim();
-  const statusEl = document.getElementById("otp-status-msg");
-  if (!contact) {
-    alert("Masukkan Gmail atau nomor HP terlebih dahulu.");
-    return;
-  }
-
-  const isEmail = contact.includes("@");
-  generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
-  otpVerifiedContact = contact.toLowerCase();
-  otpExpiresAt = Date.now() + 5 * 60 * 1000;
-
-  try {
-    if (isEmail && OTP_GATEWAY_CONFIG.emailjsPublicKey && OTP_GATEWAY_CONFIG.emailjsServiceId && OTP_GATEWAY_CONFIG.emailjsTemplateId) {
-      const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          service_id: OTP_GATEWAY_CONFIG.emailjsServiceId,
-          template_id: OTP_GATEWAY_CONFIG.emailjsTemplateId,
-          user_id: OTP_GATEWAY_CONFIG.emailjsPublicKey,
-          template_params: { to_email: contact, otp_code: generatedOtp }
-        })
-      });
-      if (!res.ok) throw new Error("EmailJS gagal");
-      statusEl.textContent = `OTP asli telah dikirim ke ${contact}. Cek kotak masuk/spam Gmail Anda.`;
-    } else if (!isEmail && OTP_GATEWAY_CONFIG.waWebhookUrl) {
-      const res = await fetch(OTP_GATEWAY_CONFIG.waWebhookUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(OTP_GATEWAY_CONFIG.waApiToken ? { Authorization: `Bearer ${OTP_GATEWAY_CONFIG.waApiToken}` } : {})
-        },
-        body: JSON.stringify({
-          target: contact,
-          message: `[Asy-Syura] Kode OTP pendaftaran: ${generatedOtp} (berlaku 5 menit).`
-        })
-      });
-      if (!res.ok) throw new Error("WA Gateway gagal");
-      statusEl.textContent = `OTP asli telah dikirim ke nomor ${contact}.`;
-    } else {
-      statusEl.innerHTML = `Gateway belum diisi — Kode OTP uji untuk <strong>${escapeHtml(contact)}</strong>: <strong style="color:#fbbf24;">${generatedOtp}</strong>`;
-    }
-  } catch {
-    statusEl.innerHTML = `Gagal menghubungi gateway — Kode OTP uji untuk <strong>${escapeHtml(contact)}</strong>: <strong style="color:#fbbf24;">${generatedOtp}</strong>`;
-  }
-});
-
-document.getElementById("register-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const fullName = document.getElementById("reg-fullname").value.trim();
-  const rawUsername = document.getElementById("reg-username").value.trim().replace(/^@+/, "");
-  const username = "@" + (rawUsername || fullName.toLowerCase().replace(/\W+/g, "_"));
-  const contact = document.getElementById("reg-contact").value.trim();
-  const inputOtp = document.getElementById("reg-otp-code").value.trim();
-  const password = document.getElementById("reg-password").value;
-
-  if (!generatedOtp || Date.now() > otpExpiresAt) {
-    alert("Kirim kode OTP terlebih dahulu atau OTP sudah kedaluwarsa.");
-    return;
-  }
-  if (contact.toLowerCase() !== otpVerifiedContact) {
-    alert("Kontak berubah setelah OTP dikirim.");
-    return;
-  }
-  if (inputOtp !== generatedOtp) {
-    alert("Kode OTP tidak sesuai.");
-    return;
-  }
-
-  const isEmail = contact.includes("@");
-  const normalizedEmail = isEmail ? contact.toLowerCase() : `${contact.replace(/\D/g, "")}@member.asysyura.id`;
-  if (normalizedEmail === GHOST_EMAIL) {
-    alert("Email ini tidak tersedia.");
-    return;
-  }
-  if (state.users.some((u) => u.email.toLowerCase() === normalizedEmail || (u.phone && u.phone === contact))) {
-    alert("Akun sudah terdaftar.");
-    return;
-  }
-
-  const newUser = {
-    id: "usr-" + Date.now(),
-    name: fullName,
-    username,
-    email: normalizedEmail,
-    phone: isEmail ? "" : contact,
-    passwordHash: await hashPassword(password),
-    role: "member",
-    divisi: "Member",
-    ig: "https://instagram.com",
-    bio: "Anggota Asy-Syura",
-    avatar: defaultAvatar(fullName),
-    level: 1,
-    levelProgress: 0,
-    points: 50,
-    ownedItems: [],
-    equippedBorder: "",
-    equippedNameStyle: "",
-    equippedTheme: "theme-emerald-gold",
-    equippedIgBtn: "ig-btn-standard",
-    notifications: [{ id: "n-" + Date.now(), text: "Akun terdaftar! Anda mendapat bonus awal 50 poin.", time: new Date().toLocaleString("id-ID") }],
-    blocked: false,
-    failedAttempts: 0,
-    locked: false,
-    unlockRequested: false,
-    allowDirectReset: false,
-    profileChangeTimestamps: []
-  };
-
-  state.users.push(newUser);
-  saveLocalState();
-  if (isCloud && db) await setDoc(doc(db, "users", newUser.id), newUser);
-
-  state.currentUser = newUser;
-  sessionStorage.setItem("asy_session_uid", newUser.id);
-  document.getElementById("register-modal").classList.add("hidden");
-  renderAll();
-  alert("Pendaftaran berhasil! Anda mendapat 50 poin awal.");
-});
-
-// =========================================================================
-// LOGIN (BATAS 5x LOGIN / HARI, KUNCI >4x GAGAL, RESET SETELAH ACC ADMIN)
-// =========================================================================
 let pendingLockedIdentifier = "";
 let loginCooldownUntil = 0;
 
@@ -898,9 +801,7 @@ window.openAuthModal = () => {
   document.getElementById("auth-modal").classList.remove("hidden");
 };
 
-document.getElementById("close-auth-modal").addEventListener("click", () => {
-  document.getElementById("auth-modal").classList.add("hidden");
-});
+document.getElementById("close-auth-modal").addEventListener("click", () => document.getElementById("auth-modal").classList.add("hidden"));
 
 function findUser(identifier) {
   const clean = identifier.trim().toLowerCase();
@@ -939,13 +840,12 @@ document.getElementById("login-form").addEventListener("submit", async (e) => {
 
   if (!user) {
     loginCooldownUntil = Date.now() + 2000;
-    al.textContent = "Akun atau kata sandi salah.";
+    al.textContent = "Akun belum terdaftar/diaktifkan oleh Pengurus atau kata sandi salah.";
     al.classList.remove("hidden");
     return;
   }
 
-  const loginCountToday = getDailyAuthCount(user.id, "login");
-  if (loginCountToday >= 5) {
+  if (getDailyAuthCount(user.id, "login") >= 5) {
     al.textContent = "Batas login hari ini sudah mencapai maksimal 5 kali.";
     al.classList.remove("hidden");
     return;
@@ -1001,6 +901,7 @@ document.getElementById("login-form").addEventListener("submit", async (e) => {
   sessionStorage.setItem("asy_session_uid", user.id);
   document.getElementById("login-form").reset();
   document.getElementById("auth-modal").classList.add("hidden");
+  closeMobileMenu();
   renderAll();
 });
 
@@ -1050,7 +951,7 @@ document.getElementById("direct-reset-form").addEventListener("submit", async (e
 });
 
 // =========================================================================
-// STRUKTUR POHON TERSTRUKTUR (AKUN GHOST TIDAK DITAMPILKAN)
+// STRUKTUR POHON TERSTRUKTUR & BERANDA PROFIL ANGGOTA SAAT DIKLIK
 // =========================================================================
 function renderTreeStructure() {
   const visibleUsers = state.users.filter((u) => !u.blocked && u.role !== "ghost");
@@ -1064,7 +965,7 @@ function renderTreeStructure() {
     return `
       <div class="member-mini-card ${lux}" onclick="openMemberDetail('${escapeHtml(u.id)}')">
         <div class="avatar-ring ${escapeHtml(borderCls)}">
-          <img src="${escapeHtml(u.avatar)}" alt="${escapeHtml(u.name)}" />
+          <img src="${escapeHtml(u.avatar)}" alt="${escapeHtml(u.name)}" class="clean-profile-img" />
         </div>
         <div><span class="role-badge">${escapeHtml(u.divisi)}</span>${lvlBadge}</div>
         <div class="mt-1 ${escapeHtml(nameCls)}">${escapeHtml(u.name)}</div>
@@ -1108,12 +1009,381 @@ window.openMemberDetail = (uid) => {
   document.getElementById("member-detail-modal").classList.remove("hidden");
 };
 
-document.getElementById("close-member-detail").addEventListener("click", () => {
-  document.getElementById("member-detail-modal").classList.add("hidden");
+document.getElementById("close-member-detail").addEventListener("click", () => document.getElementById("member-detail-modal").classList.add("hidden"));
+
+// =========================================================================
+// SHOP KOSTUMISASI (TERPISAH + PRATINJAU + BELI/BATAL + TERKUNCI 1x)
+// =========================================================================
+let previewingShopItem = null;
+
+window.openShopModal = () => {
+  closeMobileMenu();
+  renderShopModal();
+  document.getElementById("shop-modal").classList.remove("hidden");
+};
+
+document.getElementById("close-shop-modal").addEventListener("click", () => document.getElementById("shop-modal").classList.add("hidden"));
+
+function buildItemPreviewHtml(item, user) {
+  const av = user?.avatar || defaultAvatar("Preview");
+  if (item.category === "border") {
+    return `<div class="avatar-ring lg-avatar ${escapeHtml(item.cssClass)}"><img src="${escapeHtml(av)}" alt="Preview" class="clean-profile-img" /></div>`;
+  }
+  if (item.category === "name_style") {
+    return `<div class="${escapeHtml(item.cssClass)}" style="font-size:1.35rem;">${escapeHtml(user?.name || "Nama Anggota")}</div>`;
+  }
+  if (item.category === "theme") {
+    return `<div class="glass-card ${escapeHtml(item.themeClass)}" style="padding:1rem;width:100%;">Pratinjau Latar Tema: <strong>${escapeHtml(item.name)}</strong></div>`;
+  }
+  if (item.category === "chat_theme") {
+    return `<div class="chat-bubble ${escapeHtml(item.chatClass)}" style="width:100%;">Pratinjau Pesan Chat Grup: <strong>${escapeHtml(item.name)}</strong></div>`;
+  }
+  if (item.category === "ig_btn") {
+    return `<span class="ig-btn-base ${escapeHtml(item.igClass)}">Kunjungi Instagram</span>`;
+  }
+  return `<strong>${escapeHtml(item.name)}</strong>`;
+}
+
+function renderShopModal() {
+  const u = state.currentUser;
+  const owned = u?.ownedItems || [];
+  document.getElementById("modal-shop-points").textContent = u ? `Poin Anda: ${u.points || 0}` : "Login untuk membeli";
+
+  document.getElementById("modal-shop-grid").innerHTML = SHOP_CATALOG.map((it) => {
+    const bought = owned.includes(it.id);
+    return `
+      <div class="shop-card" onclick="openShopItemPreview('${escapeHtml(it.id)}')" style="cursor:pointer;">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <strong>${escapeHtml(it.name)}</strong>
+            ${bought ? `<span class="owned-pill">Terbeli</span>` : `<span class="role-badge">${it.price} Poin</span>`}
+          </div>
+          <div class="preview-stage mt-1">${buildItemPreviewHtml(it, u)}</div>
+          <p class="muted-sm mt-1">${escapeHtml(it.desc)}</p>
+        </div>
+        ${
+          bought
+            ? `<button type="button" class="btn-sm btn-secondary" disabled>Terkunci (Sudah Dibeli)</button>`
+            : `<button type="button" class="btn-outline-gold">Lihat Pratinjau</button>`
+        }
+      </div>
+    `;
+  }).join("");
+}
+
+window.openShopItemPreview = (itemId) => {
+  const item = SHOP_CATALOG.find((x) => x.id === itemId);
+  if (!item) return;
+  previewingShopItem = item;
+  const u = state.currentUser;
+  const bought = (u?.ownedItems || []).includes(item.id);
+
+  document.getElementById("shop-preview-stage").innerHTML = buildItemPreviewHtml(item, u);
+  document.getElementById("shop-preview-title").textContent = item.name;
+  document.getElementById("shop-preview-desc").textContent = item.desc;
+  document.getElementById("shop-preview-price").textContent = bought ? "Sudah Dibeli (Terkunci)" : `Harga: ${item.price} Poin`;
+
+  const buyBtn = document.getElementById("confirm-buy-item-btn");
+  buyBtn.disabled = bought;
+  buyBtn.textContent = bought ? "Sudah Dibeli" : `Beli (${item.price} Poin)`;
+
+  document.getElementById("shop-preview-modal").classList.remove("hidden");
+};
+
+document.getElementById("close-shop-preview-modal").addEventListener("click", () => {
+  previewingShopItem = null;
+  document.getElementById("shop-preview-modal").classList.add("hidden");
+});
+
+document.getElementById("cancel-buy-item-btn").addEventListener("click", () => {
+  previewingShopItem = null;
+  document.getElementById("shop-preview-modal").classList.add("hidden");
+});
+
+document.getElementById("confirm-buy-item-btn").addEventListener("click", async () => {
+  if (!previewingShopItem) return;
+  if (!state.currentUser) {
+    alert("Silakan login terlebih dahulu.");
+    document.getElementById("shop-preview-modal").classList.add("hidden");
+    document.getElementById("shop-modal").classList.add("hidden");
+    openAuthModal();
+    return;
+  }
+
+  const item = previewingShopItem;
+  const u = { ...state.currentUser, ownedItems: [...(state.currentUser.ownedItems || [])] };
+
+  if (u.ownedItems.includes(item.id)) {
+    alert("Item ini sudah dibeli dan terkunci.");
+    return;
+  }
+  if ((u.points || 0) < item.price) {
+    alert("Poin tidak mencukupi.");
+    return;
+  }
+
+  u.points -= item.price;
+  u.ownedItems.push(item.id);
+  applyEquipByCategory(u, item, true);
+  addUserNotification(u, `Pembelian "${item.name}" (${item.price} poin) berhasil & tersimpan permanen.`);
+
+  await persistUser(u);
+  previewingShopItem = null;
+  document.getElementById("shop-preview-modal").classList.add("hidden");
+  renderAll();
+  renderShopModal();
+  alert(`"${item.name}" berhasil dibeli & masuk ke notifikasi!`);
+});
+
+function applyEquipByCategory(userObj, item, isEquip) {
+  const val = isEquip ? item.cssClass || item.themeClass || item.chatClass || item.igClass || "" : "";
+  if (item.category === "border") userObj.equippedBorder = val;
+  if (item.category === "name_style") userObj.equippedNameStyle = val;
+  if (item.category === "theme") userObj.equippedTheme = isEquip ? item.themeClass : "theme-emerald-gold";
+  if (item.category === "chat_theme") userObj.equippedChatTheme = isEquip ? item.chatClass : "chat-theme-emerald";
+  if (item.category === "ig_btn") userObj.equippedIgBtn = isEquip ? item.igClass : "ig-btn-standard";
+}
+
+function isItemCurrentlyEquipped(userObj, item) {
+  if (!userObj || !item) return false;
+  if (item.category === "border") return userObj.equippedBorder === item.cssClass;
+  if (item.category === "name_style") return userObj.equippedNameStyle === item.cssClass;
+  if (item.category === "theme") return userObj.equippedTheme === item.themeClass;
+  if (item.category === "chat_theme") return userObj.equippedChatTheme === item.chatClass;
+  if (item.category === "ig_btn") return userObj.equippedIgBtn === item.igClass;
+  return false;
+}
+
+window.toggleEquipShopItem = async (itemId) => {
+  const u = state.currentUser;
+  if (!u || !(u.ownedItems || []).includes(itemId)) return;
+  const item = SHOP_CATALOG.find((x) => x.id === itemId);
+  if (!item) return;
+
+  const currentlyOn = isItemCurrentlyEquipped(u, item);
+  const nextUser = { ...u };
+  applyEquipByCategory(nextUser, item, !currentlyOn);
+  await persistUser(nextUser);
+  renderAll();
+};
+
+// =========================================================================
+// MENU 3: SETTING AKUN ALA FACEBOOK + POPUP GLASSMORPH (OKE / BATAL)
+// =========================================================================
+let pendingFbPhotoDataUrl = "";
+
+function renderSettingMenu() {
+  const u = state.currentUser;
+  const guestBox = document.getElementById("setting-guest-notice");
+  const authWrap = document.getElementById("setting-authenticated-wrap");
+
+  if (!u) {
+    guestBox.classList.remove("hidden");
+    authWrap.classList.add("hidden");
+    return;
+  }
+
+  guestBox.classList.add("hidden");
+  authWrap.classList.remove("hidden");
+
+  const ring = document.getElementById("fb-avatar-ring");
+  ring.className = `fb-avatar-ring ${u.equippedBorder || ""}`;
+  document.getElementById("fb-profile-img").src = u.avatar;
+
+  const nameEl = document.getElementById("fb-display-name");
+  nameEl.className = `fb-clickable-name ${u.equippedNameStyle || ""}`;
+  nameEl.textContent = u.name;
+
+  document.getElementById("fb-display-bio").textContent = u.bio || "";
+  document.getElementById("fb-username-input").value = u.username || "";
+  document.getElementById("fb-contact-input").value = u.phone || u.email || "";
+  document.getElementById("fb-ig-input").value = u.ig || "";
+  document.getElementById("fb-bio-input").value = u.bio || "";
+
+  const isPlainMember = u.role === "member";
+  const oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const recent = (u.profileChangeTimestamps || []).filter((t) => t > oneWeekAgo).length;
+
+  document.getElementById("fb-quota-info").textContent = isPlainMember
+    ? `Member biasa: ganti pengaturan maks. 2x/minggu (${recent}/2 terpakai).`
+    : "Akun peran/divisi/ghost bebas mengubah pengaturan.";
+
+  const lvlTxt = hasLevelField(u) ? ` • Level ${u.level || 1} (Progres: ${u.levelProgress || 0}%)` : "";
+  document.getElementById("fb-stats-info").textContent = `Label: ${u.divisi} • Poin: ${u.points || 0}${lvlTxt}`;
+  document.getElementById("self-leave-area").classList.toggle("hidden", u.role !== "ghost");
+
+  const owned = u.ownedItems || [];
+  const ownedObjs = SHOP_CATALOG.filter((it) => owned.includes(it.id));
+  document.getElementById("owned-items-panel").innerHTML = ownedObjs.length
+    ? ownedObjs
+        .map((it) => {
+          const active = isItemCurrentlyEquipped(u, it);
+          return `
+            <div class="req-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div><strong>${escapeHtml(it.name)}</strong><div class="muted-sm">${escapeHtml(it.category)}</div></div>
+              ${
+                active
+                  ? `<button type="button" class="btn-sm btn-lepas-red" onclick="toggleEquipShopItem('${escapeHtml(it.id)}')">Lepas</button>`
+                  : `<button type="button" class="btn-sm btn-approve" onclick="toggleEquipShopItem('${escapeHtml(it.id)}')">Pasang</button>`
+              }
+            </div>
+          `;
+        })
+        .join("")
+    : `<p class="muted-sm">Belum ada item yang dibeli di Shop.</p>`;
+}
+
+window.toggleFbPhotoMenu = (e) => {
+  e.stopPropagation();
+  document.getElementById("fb-photo-action-menu").classList.toggle("hidden");
+};
+window.hideFbPhotoMenu = () => document.getElementById("fb-photo-action-menu").classList.add("hidden");
+
+window.triggerFbPhotoUpload = () => {
+  hideFbPhotoMenu();
+  document.getElementById("fb-photo-file-input").click();
+};
+
+document.getElementById("fb-photo-file-input").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file || !state.currentUser) return;
+  pendingFbPhotoDataUrl = await compressImageFile(file, 450, 0.78);
+
+  askGlassConfirm("Terapkan foto profil baru ini pada akun Anda?", async () => {
+    const u = { ...state.currentUser };
+    if (u.role === "member") {
+      const oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+      const recent = (u.profileChangeTimestamps || []).filter((t) => t > oneWeekAgo);
+      if (recent.length >= 2) {
+        alert("Batas ganti pengaturan member sudah 2x dalam 1 minggu.");
+        return;
+      }
+      recent.push(Date.now());
+      u.profileChangeTimestamps = recent;
+    }
+    u.avatar = pendingFbPhotoDataUrl;
+    pendingFbPhotoDataUrl = "";
+    await persistUser(u);
+    renderAll();
+  });
+});
+
+window.openFbNameEditor = () => {
+  if (!state.currentUser) return;
+  document.getElementById("fb-name-input").value = state.currentUser.name;
+  document.getElementById("fb-name-editor").classList.remove("hidden");
+};
+
+window.cancelFbNameEditor = () => document.getElementById("fb-name-editor").classList.add("hidden");
+
+window.submitFbNameChange = () => {
+  if (!state.currentUser) return;
+  const nextName = document.getElementById("fb-name-input").value.trim();
+  if (!nextName) return;
+
+  askGlassConfirm(`Ubah nama akun menjadi "${nextName}"?`, async () => {
+    const u = { ...state.currentUser };
+    if (u.role === "member") {
+      const oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+      const recent = (u.profileChangeTimestamps || []).filter((t) => t > oneWeekAgo);
+      if (recent.length >= 2) {
+        alert("Batas ganti pengaturan member sudah 2x dalam 1 minggu.");
+        return;
+      }
+      recent.push(Date.now());
+      u.profileChangeTimestamps = recent;
+    }
+    u.name = nextName;
+    await persistUser(u);
+    cancelFbNameEditor();
+    renderAll();
+  });
+};
+
+document.getElementById("fb-details-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!state.currentUser) return;
+
+  askGlassConfirm("Simpan perubahan username, kontak, Instagram, dan bio akun?", async () => {
+    const u = { ...state.currentUser };
+    if (u.role === "member") {
+      const oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+      const recent = (u.profileChangeTimestamps || []).filter((t) => t > oneWeekAgo);
+      if (recent.length >= 2) {
+        alert("Batas ganti pengaturan member sudah 2x dalam 1 minggu.");
+        return;
+      }
+      recent.push(Date.now());
+      u.profileChangeTimestamps = recent;
+    }
+
+    const rawUn = document.getElementById("fb-username-input").value.trim().replace(/^@+/, "");
+    u.username = "@" + (rawUn || "member");
+    const cVal = document.getElementById("fb-contact-input").value.trim();
+    if (cVal) {
+      if (cVal.includes("@")) u.email = cVal.toLowerCase();
+      else u.phone = cVal;
+    }
+    u.ig = document.getElementById("fb-ig-input").value.trim();
+    u.bio = document.getElementById("fb-bio-input").value.trim();
+
+    await persistUser(u);
+    renderAll();
+  });
+});
+
+document.getElementById("self-delete-account-btn").addEventListener("click", () => {
+  if (!state.currentUser || state.currentUser.role !== "ghost") return;
+  askGlassConfirm("Hapus akun ini secara permanen?", async () => {
+    const delId = state.currentUser.id;
+    state.users = state.users.filter((x) => x.id !== delId);
+    state.currentUser = null;
+    sessionStorage.removeItem("asy_session_uid");
+    saveLocalState();
+    if (isCloud && db) await deleteDoc(doc(db, "users", delId));
+    renderAll();
+  });
+});
+
+// Kotak Saran + Unduh PDF
+document.getElementById("suggestion-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!state.currentUser) return;
+  const sItem = {
+    id: "sug-" + Date.now(),
+    author: state.currentUser.role === "ghost" ? "Anggota" : state.currentUser.name,
+    title: document.getElementById("suggestion-title").value.trim(),
+    body: document.getElementById("suggestion-body").value.trim(),
+    createdAt: new Date().toLocaleString("id-ID")
+  };
+  state.suggestions.unshift(sItem);
+  saveLocalState();
+  if (isCloud && db) await setDoc(doc(db, "suggestions", sItem.id), sItem);
+  e.target.reset();
+  renderRoleDashboard();
+  alert("Saran terkirim!");
+});
+
+document.getElementById("download-suggestions-pdf-btn")?.addEventListener("click", () => {
+  const lines = state.suggestions.map((s, idx) => `${idx + 1}. [${s.title}] (${s.author}): ${s.body}`);
+  const textContent = (lines.join(" | ") || "Belum ada saran.").replace(/[()]/g, "").slice(0, 900);
+  const pdf = [
+    "%PDF-1.4",
+    "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
+    "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
+    "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj",
+    `4 0 obj << /Length 220 >> stream\nBT /F1 12 Tf 45 740 Td (KOTAK SARAN ASY-SYURA) Tj 0 -22 Td /F1 10 Tf (${textContent.slice(0, 120)}) Tj 0 -16 Td (${textContent.slice(120, 240)}) Tj ET\nendstream endobj`,
+    "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj",
+    "xref\n0 6\n0000000000 65535 f \ntrailer << /Size 6 /Root 1 0 R >>\nstartxref\n400\n%%EOF"
+  ].join("\n");
+  const a = document.createElement("a");
+  a.href = "data:application/pdf;base64," + btoa(unescape(encodeURIComponent(pdf)));
+  a.download = "Kotak_Saran_Asy_Syura.pdf";
+  a.click();
 });
 
 // =========================================================================
-// AGENDA, ABSENSI (+10 POIN & PROGRES LEVEL), IZIN/CUTI & ARSIP
+// AGENDA, ABSENSI (+10 POIN & PROGRES LEVEL), IZIN, ARSIP & CHAT GRUB
 // =========================================================================
 let tempAbsensiProof = "";
 let currentAttFilter = "all";
@@ -1126,8 +1396,8 @@ document.getElementById("attendance-status-filter").addEventListener("change", (
 function renderAgendas() {
   const canCreate = state.currentUser && ["ghost", "ceo", "divisi_acara", "pengurus"].includes(state.currentUser.role);
   document.getElementById("divisi-acara-add-agenda-btn").classList.toggle("hidden", !canCreate);
-
   const wib = getWibNowInfo();
+
   document.getElementById("agenda-list").innerHTML = state.agendas
     .map(
       (ag) => `
@@ -1160,18 +1430,10 @@ document.getElementById("agenda-form").addEventListener("submit", async (e) => {
     speaker: document.getElementById("agenda-speaker").value.trim(),
     announcement: document.getElementById("agenda-announcement").value.trim()
   };
+  const arch = { id: "arch-" + Date.now(), title: ag.title, time: ag.time, speaker: ag.speaker, note: ag.announcement, createdAt: new Date().toLocaleString("id-ID") };
+
   state.agendas.push(ag);
-
-  const arch = {
-    id: "arch-" + Date.now(),
-    title: ag.title,
-    time: ag.time,
-    speaker: ag.speaker,
-    note: ag.announcement,
-    createdAt: new Date().toLocaleString("id-ID")
-  };
   state.archives.unshift(arch);
-
   saveLocalState();
   if (isCloud && db) {
     await setDoc(doc(db, "agendas", ag.id), ag);
@@ -1234,7 +1496,7 @@ document.getElementById("absensi-form").addEventListener("submit", async (e) => 
   tempAbsensiProof = "";
   document.getElementById("absensi-modal").classList.add("hidden");
   renderAttendances();
-  alert("Bukti absensi terenkripsi terkirim. Menunggu ACC.");
+  alert("Bukti absensi terenkripsi terkirim.");
 });
 
 function renderAttendances() {
@@ -1308,7 +1570,6 @@ window.decideAttendance = async (attId, decision) => {
   renderAll();
 };
 
-// Pengajuan Izin / Cuti (Poin Tidak Bertambah)
 window.openLeaveModal = () => {
   if (!state.currentUser) {
     alert("Silakan login terlebih dahulu.");
@@ -1337,7 +1598,7 @@ document.getElementById("leave-form").addEventListener("submit", async (e) => {
   e.target.reset();
   document.getElementById("leave-modal").classList.add("hidden");
   renderLeaveRequests();
-  alert("Pengajuan izin/cuti tercatat (izin tidak menambah poin).");
+  alert("Pengajuan izin/cuti tercatat (poin tidak bertambah).");
 });
 
 function renderLeaveRequests() {
@@ -1359,9 +1620,6 @@ function renderLeaveRequests() {
     .join("");
 }
 
-// =========================================================================
-// TABEL KOLOM ACARA, ARSIP & CHAT GRUB PERMANEN
-// =========================================================================
 let tempMediaPayload = "";
 let tempMediaName = "";
 
@@ -1494,20 +1752,26 @@ window.deleteArchiveItem = async (archId) => {
   renderArchives();
 };
 
-// Chat Grup Permanen
+// Chat Grup Permanen + Hapus Pesan oleh Akun Ghost
 function renderGroupChats() {
   const wrap = document.getElementById("group-chat-messages");
+  const isGhost = state.currentUser?.role === "ghost";
+
   if (!state.groupChats.length) {
     wrap.innerHTML = `<p class="muted-sm">Belum ada pesan di chat grup.</p>`;
     return;
   }
+
   wrap.innerHTML = state.groupChats
     .map(
       (m) => `
       <div class="chat-bubble">
         <div class="chat-meta">
           <strong>${escapeHtml(m.senderName)} (${escapeHtml(m.senderDivisi)})</strong>
-          <span>${escapeHtml(m.timeStr)}</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span>${escapeHtml(m.timeStr)}</span>
+            ${isGhost ? `<button type="button" class="btn-sm btn-danger" onclick="ghostDeleteChat('${escapeHtml(m.id)}')">Hapus</button>` : ""}
+          </div>
         </div>
         <div>${escapeHtml(m.text)}</div>
       </div>
@@ -1517,10 +1781,18 @@ function renderGroupChats() {
   wrap.scrollTop = wrap.scrollHeight;
 }
 
+window.ghostDeleteChat = async (chatId) => {
+  if (state.currentUser?.role !== "ghost") return;
+  state.groupChats = state.groupChats.filter((m) => m.id !== chatId);
+  saveLocalState();
+  if (isCloud && db) await deleteDoc(doc(db, "groupChats", chatId));
+  renderGroupChats();
+};
+
 document.getElementById("group-chat-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!state.currentUser) {
-    alert("Silakan login untuk mengirim pesan ke chat grup.");
+    alert("Silakan login untuk mengirim pesan.");
     openAuthModal();
     return;
   }
@@ -1536,6 +1808,7 @@ document.getElementById("group-chat-form").addEventListener("submit", async (e) 
     text,
     timeStr: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
   };
+
   state.groupChats.push(msg);
   saveLocalState();
   if (isCloud && db) await setDoc(doc(db, "groupChats", msg.id), msg);
@@ -1554,12 +1827,12 @@ function renderSedekah() {
 
   const s = state.sedekah;
   document.getElementById("sedekah-display").innerHTML = `
-    <div class="glass-card sedekah-card qr-box text-center">
+    <div class="sedekah-card qr-box text-center">
       <h4>Scan QR Sedekah</h4>
       <p class="muted-sm">${escapeHtml(s.title)}</p>
       ${s.qrImage ? `<img src="${escapeHtml(s.qrImage)}" alt="QR Sedekah" onclick="openLightboxImg('${escapeHtml(s.qrImage)}', 'QR Sedekah')" />` : `<p class="muted-sm mt-2">QR belum diatur.</p>`}
     </div>
-    <div class="glass-card sedekah-card">
+    <div class="sedekah-card">
       <h4>Rekening Transfer Sedekah</h4>
       <div class="bank-item">
         <div class="bank-top"><strong>${escapeHtml(s.bank1Name)}</strong><button class="btn-sm btn-outline-gold" onclick="copyTextValue('${escapeHtml(s.bank1Num)}')">Salin</button></div>
@@ -1595,7 +1868,8 @@ window.confirmSedekahToPengurus = async () => {
     addUserNotification(p, `Konfirmasi scan QR sedekah dari ${state.currentUser.name} (${state.currentUser.username || state.currentUser.email}).`);
     await persistUser(p);
   }
-  alert("Konfirmasi scan QR sedekah dikirim ke Pengurus! Penambahan poin diproses oleh Akun Ghost.");
+  renderBellBadge();
+  alert("Konfirmasi scan QR sedekah dikirim ke Pengurus! Poin ditambahkan oleh Akun Ghost.");
 };
 
 window.openSedekahModal = () => {
@@ -1645,231 +1919,7 @@ document.getElementById("sedekah-form").addEventListener("submit", async (e) => 
 });
 
 // =========================================================================
-// MENU 3: SETTING AKUN (BATAS 2x/MINGGU MEMBER), SHOP PERMANEN & SARAN
-// =========================================================================
-let tempEditPhoto = "";
-
-function renderSettingAndShop() {
-  const u = state.currentUser;
-  const shopGrid = document.getElementById("shop-items-grid");
-  const ownedPanel = document.getElementById("owned-items-panel");
-
-  if (!u) {
-    document.getElementById("profile-quota-info").textContent = "Login terlebih dahulu untuk mengatur akun, belanja di Shop, atau mengirim saran.";
-    document.getElementById("user-points-level-info").textContent = "";
-    document.getElementById("shop-point-balance").textContent = "Poin Anda: -";
-    ownedPanel.innerHTML = `<p class="muted-sm">Login untuk melihat item milik akun.</p>`;
-    shopGrid.innerHTML = SHOP_CATALOG.map(
-      (it) => `
-      <div class="shop-card">
-        <div>
-          <strong>${escapeHtml(it.name)}</strong>
-          <div class="agenda-meta">${it.price} Poin</div>
-          <p class="muted-sm mt-1">${escapeHtml(it.desc)}</p>
-        </div>
-        <button class="btn-outline-gold" onclick="openAuthModal()">Login untuk Membeli</button>
-      </div>
-    `
-    ).join("");
-    return;
-  }
-
-  tempEditPhoto = u.avatar;
-  document.getElementById("edit-profile-name").value = u.name;
-  document.getElementById("edit-profile-username").value = u.username || "";
-  document.getElementById("edit-profile-contact").value = u.phone || u.email || "";
-  document.getElementById("edit-profile-ig").value = u.ig || "";
-  document.getElementById("edit-profile-bio").value = u.bio || "";
-  document.getElementById("edit-profile-preview").src = u.avatar;
-
-  const isPlainMember = u.role === "member";
-  const oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-  const recentChanges = (u.profileChangeTimestamps || []).filter((t) => t > oneWeekAgo).length;
-
-  document.getElementById("profile-quota-info").textContent = isPlainMember
-    ? `Member biasa: ganti profil/nama/username/IG/kontak maks. 2x/minggu (${recentChanges}/2 terpakai). Lebih dari itu perlu ACC admin.`
-    : "Akun peran/divisi/ghost bebas mengubah pengaturan profil.";
-
-  const lvlTxt = hasLevelField(u) ? ` • Level ${u.level || 1} (Progres: ${u.levelProgress || 0}%)` : "";
-  document.getElementById("user-points-level-info").textContent = `Poin: ${u.points || 0}${lvlTxt}`;
-  document.getElementById("shop-point-balance").textContent = `Poin Anda: ${u.points || 0}`;
-  document.getElementById("self-leave-area").classList.toggle("hidden", u.role !== "ghost");
-
-  const owned = u.ownedItems || [];
-  const ownedObjs = SHOP_CATALOG.filter((it) => owned.includes(it.id));
-  ownedPanel.innerHTML = ownedObjs.length
-    ? ownedObjs
-        .map(
-          (it) => `
-        <div class="req-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <div><strong>${escapeHtml(it.name)}</strong><div class="muted-sm">${escapeHtml(it.category)}</div></div>
-          <button class="btn-sm btn-approve" onclick="equipShopItem('${escapeHtml(it.id)}')">Pasang</button>
-        </div>
-      `
-        )
-        .join("")
-    : `<p class="muted-sm">Belum ada item yang dibeli.</p>`;
-
-  shopGrid.innerHTML = SHOP_CATALOG.map((it) => {
-    const alreadyBought = owned.includes(it.id);
-    return `
-      <div class="shop-card">
-        <div>
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <strong>${escapeHtml(it.name)}</strong>
-            ${alreadyBought ? `<span class="owned-pill">Terbeli</span>` : `<span class="role-badge">${it.price} Poin</span>`}
-          </div>
-          <p class="muted-sm mt-1">${escapeHtml(it.desc)}</p>
-        </div>
-        ${
-          alreadyBought
-            ? `<button class="btn-sm btn-secondary" disabled>Terkunci (Sudah Dibeli)</button>`
-            : `<button class="btn-primary" onclick="buyShopItem('${escapeHtml(it.id)}')">Beli (${it.price} Poin)</button>`
-        }
-      </div>
-    `;
-  }).join("");
-}
-
-document.getElementById("edit-profile-photo").addEventListener("change", async (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  tempEditPhoto = await compressImageFile(file, 400, 0.75);
-  document.getElementById("edit-profile-preview").src = tempEditPhoto;
-});
-
-document.getElementById("profile-settings-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!state.currentUser) return;
-  const u = { ...state.currentUser };
-
-  if (u.role === "member") {
-    const oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-    const recent = (u.profileChangeTimestamps || []).filter((t) => t > oneWeekAgo);
-    if (recent.length >= 2) {
-      alert("Batas ganti pengaturan member sudah 2x dalam 1 minggu. Hubungi Pengurus/CEO untuk persetujuan.");
-      return;
-    }
-    recent.push(Date.now());
-    u.profileChangeTimestamps = recent;
-  }
-
-  u.name = document.getElementById("edit-profile-name").value.trim();
-  const rawUn = document.getElementById("edit-profile-username").value.trim().replace(/^@+/, "");
-  u.username = "@" + (rawUn || "member");
-
-  const cVal = document.getElementById("edit-profile-contact").value.trim();
-  if (cVal) {
-    if (cVal.includes("@")) u.email = cVal.toLowerCase();
-    else u.phone = cVal;
-  }
-  u.ig = document.getElementById("edit-profile-ig").value.trim();
-  u.bio = document.getElementById("edit-profile-bio").value.trim();
-  u.avatar = tempEditPhoto || u.avatar;
-
-  await persistUser(u);
-  renderAll();
-  alert("Pengaturan akun disimpan!");
-});
-
-window.buyShopItem = async (itemId) => {
-  const u = state.currentUser;
-  if (!u) return;
-  const item = SHOP_CATALOG.find((x) => x.id === itemId);
-  if (!item) return;
-
-  u.ownedItems = u.ownedItems || [];
-  if (u.ownedItems.includes(item.id)) {
-    alert("Item ini sudah dibeli dan terkunci permanen di akun.");
-    return;
-  }
-  if ((u.points || 0) < item.price) {
-    alert("Poin tidak mencukupi.");
-    return;
-  }
-
-  u.points -= item.price;
-  u.ownedItems.push(item.id);
-  if (item.category === "border") u.equippedBorder = item.cssClass;
-  if (item.category === "name_style") u.equippedNameStyle = item.cssClass;
-  if (item.category === "theme") u.equippedTheme = item.themeClass;
-  if (item.category === "ig_btn") u.equippedIgBtn = item.igClass;
-
-  addUserNotification(u, `Pembelian berhasil: "${item.name}" (${item.price} poin). Tersimpan permanen & otomatis terpasang.`);
-  await persistUser(u);
-  renderAll();
-  alert(`"${item.name}" berhasil dibeli & masuk ke kotak notifikasi!`);
-};
-
-window.equipShopItem = async (itemId) => {
-  const u = state.currentUser;
-  if (!u || !(u.ownedItems || []).includes(itemId)) return;
-  const item = SHOP_CATALOG.find((x) => x.id === itemId);
-  if (!item) return;
-
-  if (item.category === "border") u.equippedBorder = item.cssClass;
-  if (item.category === "name_style") u.equippedNameStyle = item.cssClass;
-  if (item.category === "theme") u.equippedTheme = item.themeClass;
-  if (item.category === "ig_btn") u.equippedIgBtn = item.igClass;
-
-  await persistUser(u);
-  renderAll();
-  alert(`"${item.name}" dipasang pada akun Anda.`);
-};
-
-window.openNotifModal = () => {
-  if (!state.currentUser) return;
-  const notifs = state.currentUser.notifications || [];
-  document.getElementById("notif-modal-list").innerHTML = notifs.length
-    ? notifs.map((n) => `<div class="req-item"><div>${escapeHtml(n.text)}</div><small class="muted-sm">${escapeHtml(n.time)}</small></div>`).join("")
-    : `<p class="muted-sm">Tidak ada notifikasi.</p>`;
-  document.getElementById("notif-modal").classList.remove("hidden");
-};
-document.getElementById("close-notif-modal").addEventListener("click", () => document.getElementById("notif-modal").classList.add("hidden"));
-
-// Kotak Saran + Unduh PDF
-document.getElementById("suggestion-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!state.currentUser) {
-    alert("Silakan login untuk mengirim saran.");
-    openAuthModal();
-    return;
-  }
-  const sItem = {
-    id: "sug-" + Date.now(),
-    author: state.currentUser.role === "ghost" ? "Anggota" : state.currentUser.name,
-    title: document.getElementById("suggestion-title").value.trim(),
-    body: document.getElementById("suggestion-body").value.trim(),
-    createdAt: new Date().toLocaleString("id-ID")
-  };
-  state.suggestions.unshift(sItem);
-  saveLocalState();
-  if (isCloud && db) await setDoc(doc(db, "suggestions", sItem.id), sItem);
-  e.target.reset();
-  renderRoleDashboard();
-  alert("Saran berhasil dikirim!");
-});
-
-document.getElementById("download-suggestions-pdf-btn")?.addEventListener("click", () => {
-  const lines = state.suggestions.map((s, idx) => `${idx + 1}. [${s.title}] (${s.author} - ${s.createdAt}): ${s.body}`);
-  const textContent = (lines.join(" | ") || "Belum ada saran.").replace(/[()]/g, "").slice(0, 900);
-  const pdf = [
-    "%PDF-1.4",
-    "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
-    "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
-    "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj",
-    `4 0 obj << /Length 220 >> stream\nBT /F1 12 Tf 45 740 Td (KOTAK SARAN ASY-SYURA) Tj 0 -22 Td /F1 10 Tf (${textContent.slice(0, 120)}) Tj 0 -16 Td (${textContent.slice(120, 240)}) Tj ET\nendstream endobj`,
-    "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj",
-    "xref\n0 6\n0000000000 65535 f \ntrailer << /Size 6 /Root 1 0 R >>\nstartxref\n400\n%%EOF"
-  ].join("\n");
-  const a = document.createElement("a");
-  a.href = "data:application/pdf;base64," + btoa(unescape(encodeURIComponent(pdf)));
-  a.download = "Kotak_Saran_Asy_Syura.pdf";
-  a.click();
-});
-
-// =========================================================================
-// MENU 4: DASHBOARD PERAN & KONTROL KHUSUS AKUN GHOST
+// MENU 4: DASHBOARD PERAN & AKTIVASI AKUN OLEH PENGURUS / CEO / GHOST
 // =========================================================================
 function generateSpeakerPdfBlobUrl(sp) {
   const pdf = [
@@ -1894,7 +1944,7 @@ function renderRoleDashboard() {
   const isHumas = u.role === "divisi_humas";
   const isAcara = u.role === "divisi_acara";
 
-  document.getElementById("role-dashboard-title").textContent = isGhost ? "Dashboard Pengelola Sistem" : `Dashboard ${u.divisi}`;
+  document.getElementById("role-dashboard-title").textContent = isGhost ? "Dashboard Pengelola" : `Dashboard ${u.divisi}`;
 
   document.getElementById("activity-dashboard-panel").classList.toggle("hidden", !(isPengurus || isCeo));
   document.getElementById("suggestions-pdf-panel").classList.toggle("hidden", !(isGhost || isCeo || isPengurus));
@@ -1906,7 +1956,6 @@ function renderRoleDashboard() {
   document.getElementById("ghost-level-point-panel").classList.toggle("hidden", !isGhost);
   document.getElementById("user-management-panel").classList.toggle("hidden", !(isGhost || isCeo || isPengurus));
 
-  // Keaktifan untuk Pengurus & CEO (Akun Ghost tidak ditampilkan)
   if (isPengurus || isCeo) {
     const targets = state.users.filter((x) => x.role !== "ghost" && !x.blocked);
     document.getElementById("activity-metrics-list").innerHTML = targets
@@ -1924,12 +1973,10 @@ function renderRoleDashboard() {
       .join("");
   }
 
-  // Kotak saran preview
   document.getElementById("suggestions-list-preview").innerHTML = state.suggestions.length
     ? state.suggestions.map((s) => `<div class="req-item"><strong>${escapeHtml(s.title)}</strong> <small class="muted-sm">(${escapeHtml(s.author)})</small><p class="muted-sm mt-1">${escapeHtml(s.body)}</p></div>`).join("")
     : `<p class="muted-sm">Belum ada saran masuk.</p>`;
 
-  // Speaker PDFs
   document.getElementById("speaker-pdf-list").innerHTML = state.speakerPdfs.length
     ? state.speakerPdfs
         .map(
@@ -1944,7 +1991,6 @@ function renderRoleDashboard() {
         .join("")
     : `<p class="muted-sm">Belum ada biodata pemateri.</p>`;
 
-  // Unlock requests
   document.getElementById("unlock-requests-list").innerHTML = state.unlockRequests.length
     ? state.unlockRequests
         .map((r) => {
@@ -1959,7 +2005,6 @@ function renderRoleDashboard() {
         .join("")
     : `<p class="muted-sm">Tidak ada permintaan buka kunci.</p>`;
 
-  // Kontrol Level & Poin khusus Akun Ghost
   if (isGhost) {
     const nonGhost = state.users.filter((x) => x.role !== "ghost");
     document.getElementById("ghost-controls-list").innerHTML = nonGhost
@@ -1985,7 +2030,6 @@ function renderRoleDashboard() {
       .join("");
   }
 
-  // Manajemen Akun (Akun Ghost disembunyikan)
   const listedUsers = state.users.filter((x) => x.role !== "ghost");
   document.getElementById("registered-users-list").innerHTML = listedUsers
     .map((t) => {
@@ -2052,6 +2096,7 @@ document.getElementById("pengurus-create-member-form").addEventListener("submit"
   e.preventDefault();
   if (!canManageUsers(state.currentUser)) return;
   const name = document.getElementById("pm-name").value.trim();
+  const rawUn = document.getElementById("pm-username").value.trim().replace(/^@+/, "");
   const contact = document.getElementById("pm-contact").value.trim();
   const pass = document.getElementById("pm-pass").value;
   const labelDivisi = document.getElementById("pm-label").value;
@@ -2065,7 +2110,7 @@ document.getElementById("pengurus-create-member-form").addEventListener("submit"
   const newUser = {
     id: "usr-" + Date.now(),
     name,
-    username: "@" + name.toLowerCase().replace(/\W+/g, "_"),
+    username: "@" + (rawUn || name.toLowerCase().replace(/\W+/g, "_")),
     email: normEmail,
     phone: isEmail ? "" : contact,
     passwordHash: await hashPassword(pass),
@@ -2081,8 +2126,10 @@ document.getElementById("pengurus-create-member-form").addEventListener("submit"
     equippedBorder: "",
     equippedNameStyle: "",
     equippedTheme: "theme-emerald-gold",
+    equippedChatTheme: "chat-theme-emerald",
     equippedIgBtn: "ig-btn-standard",
-    notifications: [],
+    notifications: [{ id: "n-" + Date.now(), text: `Akun diaktifkan (${labelDivisi}). Poin awal: ${isMember ? 50 : 100}.`, time: new Date().toLocaleString("id-ID") }],
+    unreadNotifs: 1,
     blocked: false,
     failedAttempts: 0,
     locked: false,
@@ -2096,7 +2143,7 @@ document.getElementById("pengurus-create-member-form").addEventListener("submit"
   if (isCloud && db) await setDoc(doc(db, "users", newUser.id), newUser);
   e.target.reset();
   renderAll();
-  alert(`Akun ${name} (${labelDivisi}) berhasil didaftarkan tanpa OTP.`);
+  alert(`Akun ${name} (${labelDivisi}) berhasil diaktifkan.`);
 });
 
 window.changeUserLabel = async (uid) => {
@@ -2164,7 +2211,6 @@ document.getElementById("reset-hero-cover-btn").addEventListener("click", async 
   alert("Sampul web dikembalikan ke default.");
 });
 
-// Lightbox & Mobile Menu
 window.openLightboxImg = (src, caption = "") => {
   document.getElementById("lightbox-img").src = src;
   document.getElementById("lightbox-caption").textContent = caption;
