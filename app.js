@@ -11,17 +11,21 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // =========================================================================
-// KONFIGURASI FIREBASE (ISI DENGAN CONFIG PROYEK FIREBASE ANDA)
+// KONFIGURASI FIREBASE & NOMOR WHATSAPP / INSTAGRAM RESMI ASY-SYURA
 // =========================================================================
 const firebaseConfig = {
   apiKey: "AIzaSyDYEQQ5tR4d9080XQVtMlTGMgR4WWG7JUs",
   authDomain: "asy-syura.firebaseapp.com",
   projectId: "asy-syura",
   storageBucket: "asy-syura.firebasestorage.app",
-  messagingSenderId: "ISI_SENDER_ID",
+  messagingSenderId: "1082266310134",
   appId: "1:1082266310134:web:2baf022960651f65cae3d7"
 };
 
+// Ganti nomor WA di bawah ini (format internasional tanpa '+', misal 6281234567890)
+const WA_SEDEKAH_CONFIRM_NUMBER = "6289643251155";
+const WA_ADMIN_JOIN_NUMBER = "6289643251155";
+const OFFICIAL_IG_URL = "https://instagram.com";
 
 const isCloud = firebaseConfig.apiKey !== "ISI_API_KEY_KAMU";
 let db = null;
@@ -52,7 +56,15 @@ const SHOP_CATALOG = [
   { id: "chat_gold", category: "chat_theme", name: "Tema Chat Grup Emas Hangat", price: 110, chatClass: "chat-theme-gold", desc: "Latar kotak chat grup bernuansa emas hangat." },
   { id: "chat_midnight", category: "chat_theme", name: "Tema Chat Grup Midnight", price: 110, chatClass: "chat-theme-midnight", desc: "Latar kotak chat grup bernuansa malam." },
   { id: "ig_sunset", category: "ig_btn", name: "Tombol Sosial Sunset", price: 90, igClass: "ig-btn-sunset", desc: "Tombol link Instagram/sosial gradasi hangat." },
-  { id: "ig_gold", category: "ig_btn", name: "Tombol Sosial Royal Gold", price: 140, igClass: "ig-btn-royal-gold", desc: "Tombol link Instagram/sosial emas mewah." }
+  { id: "ig_gold", category: "ig_btn", name: "Tombol Sosial Royal Gold", price: 140, igClass: "ig-btn-royal-gold", desc: "Tombol link Instagram/sosial emas mewah." },
+  // Pin / Lencana di Bawah Nama (Ukuran Lebih Kecil Daripada Nama & Terlihat Orang Lain)
+  { id: "pin_aktif", category: "pin", name: "Pin Sipaling Aktif", price: 180, pinLabel: "Sipaling Aktif", desc: "Lencana kecil di bawah nama yang terlihat oleh anggota lain." },
+  { id: "pin_rajin", category: "pin", name: "Pin Sipaling Rajin", price: 200, pinLabel: "Sipaling Rajin", desc: "Lencana kecil di bawah nama yang terlihat oleh anggota lain." },
+  { id: "pin_pinter", category: "pin", name: "Pin Sipaling Pinter", price: 220, pinLabel: "Sipaling Pinter", desc: "Lencana kecil di bawah nama yang terlihat oleh anggota lain." },
+  { id: "pin_syura", category: "pin", name: "Pin Penjaga Majelis", price: 260, pinLabel: "Penjaga Majelis", desc: "Lencana eksklusif kecil di bawah nama yang terlihat oleh anggota lain." },
+  // Item Langka Interaktif Harga Tinggi
+  { id: "rare_aura", category: "rare_item", name: "Aura Relik Syura (Langka)", rare: true, price: 650, rareClass: "rare-aura-card", desc: "Item langka interaktif dengan pendar ungu-emas & pratinjau denyut cahaya." },
+  { id: "rare_portal", category: "rare_item", name: "Lentera Sanad Langka (Langka)", rare: true, price: 800, rareClass: "rare-aura-card", desc: "Item langka mahal dengan pratinjau interaktif & status koleksi khusus." }
 ];
 
 function escapeHtml(str = "") {
@@ -62,6 +74,13 @@ function escapeHtml(str = "") {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function normalizePhone(raw = "") {
+  let d = String(raw).replace(/\D/g, "");
+  if (!d) return "";
+  if (d.startsWith("0")) d = "62" + d.slice(1);
+  return d;
 }
 
 function isSafeUrl(url = "") {
@@ -137,6 +156,23 @@ function getWibNowInfo() {
 }
 
 // =========================================================================
+// POPUP AJAKAN LOGIN GLASSMORPH + MORPH (LOGIN / NANTI)
+// =========================================================================
+window.openLoginPromptGlass = (msg = "Fitur ini memerlukan akun Asy-Syura. Silakan login atau pilih nanti.") => {
+  document.getElementById("login-prompt-message").textContent = msg;
+  document.getElementById("login-prompt-modal").classList.remove("hidden");
+};
+
+document.getElementById("login-prompt-later-btn").addEventListener("click", () => {
+  document.getElementById("login-prompt-modal").classList.add("hidden");
+});
+
+document.getElementById("login-prompt-go-btn").addEventListener("click", () => {
+  document.getElementById("login-prompt-modal").classList.add("hidden");
+  openAuthModal();
+});
+
+// =========================================================================
 // POPUP KONFIRMASI GLASSMORPH (OKE / BATAL)
 // =========================================================================
 let pendingGlassAction = null;
@@ -160,7 +196,7 @@ document.getElementById("glass-confirm-ok-btn").addEventListener("click", async 
 });
 
 // =========================================================================
-// DATA AWAL & AKUN GHOST
+// DATA AWAL & RIWAYAT NOMOR YANG PERNAH DI-KICK / DIBLOKIR
 // =========================================================================
 const defaultAvatar = (name, bg = "065f46") =>
   `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name)}&backgroundColor=${bg}&textColor=ffffff`;
@@ -176,7 +212,7 @@ async function buildGhostAccount() {
     role: "ghost",
     divisi: "Ghost",
     isGhost: true,
-    ig: "https://instagram.com",
+    ig: OFFICIAL_IG_URL,
     bio: "Akun rahasia pengelola sistem.",
     avatar: defaultAvatar("Ghost", "111827"),
     points: 999999,
@@ -187,6 +223,8 @@ async function buildGhostAccount() {
     equippedTheme: "theme-emerald-gold",
     equippedChatTheme: "chat-theme-emerald",
     equippedIgBtn: "ig-btn-royal-gold",
+    equippedPin: "",
+    equippedRare: "",
     notifications: [],
     unreadNotifs: 0,
     blocked: false,
@@ -206,11 +244,11 @@ async function buildInitialStaff() {
       name: "CEO / Founder Asy-Syura",
       username: "@ceo_asysyura",
       email: "ceo@asysyura.id",
-      phone: "",
+      phone: "628111000001",
       passwordHash: await hashPassword("CeoSyura123"),
       role: "ceo",
       divisi: "CEO/Founder",
-      ig: "https://instagram.com",
+      ig: OFFICIAL_IG_URL,
       bio: "Pimpinan & pendiri Pondok Pesantren Online Asy-Syura.",
       avatar: defaultAvatar("CEO", "b45309"),
       points: 100,
@@ -221,6 +259,8 @@ async function buildInitialStaff() {
       equippedTheme: "theme-emerald-gold",
       equippedChatTheme: "chat-theme-emerald",
       equippedIgBtn: "ig-btn-royal-gold",
+      equippedPin: "",
+      equippedRare: "",
       notifications: [],
       unreadNotifs: 0,
       blocked: false,
@@ -235,12 +275,12 @@ async function buildInitialStaff() {
       name: "Pengurus Asy-Syura",
       username: "@pengurus_asysyura",
       email: "pengurus@asysyura.id",
-      phone: "",
+      phone: "628111000002",
       passwordHash: await hashPassword("Pengurus123"),
       role: "pengurus",
       divisi: "Pengurus",
-      ig: "https://instagram.com",
-      bio: "Mengelola aktivasi akun, keaktifan, izin, dan saran.",
+      ig: OFFICIAL_IG_URL,
+      bio: "Mengelola aktivasi akun, keaktifan, izin, dan kritik/saran.",
       avatar: defaultAvatar("Pengurus", "047857"),
       points: 100,
       levelProgress: 0,
@@ -250,6 +290,8 @@ async function buildInitialStaff() {
       equippedTheme: "theme-emerald-gold",
       equippedChatTheme: "chat-theme-emerald",
       equippedIgBtn: "ig-btn-sunset",
+      equippedPin: "",
+      equippedRare: "",
       notifications: [],
       unreadNotifs: 0,
       blocked: false,
@@ -264,11 +306,11 @@ async function buildInitialStaff() {
       name: "Divisi Acara",
       username: "@divisi_acara",
       email: "acara@asysyura.id",
-      phone: "",
+      phone: "628111000003",
       passwordHash: await hashPassword("Acara123"),
       role: "divisi_acara",
       divisi: "Divisi Acara",
-      ig: "https://instagram.com",
+      ig: OFFICIAL_IG_URL,
       bio: "Mengatur susunan acara, pengumuman, dan notulen PDF.",
       avatar: defaultAvatar("Acara", "0f766e"),
       level: 1,
@@ -280,6 +322,8 @@ async function buildInitialStaff() {
       equippedTheme: "theme-emerald-gold",
       equippedChatTheme: "chat-theme-emerald",
       equippedIgBtn: "ig-btn-standard",
+      equippedPin: "",
+      equippedRare: "",
       notifications: [],
       unreadNotifs: 0,
       blocked: false,
@@ -294,11 +338,11 @@ async function buildInitialStaff() {
       name: "Divisi Humas",
       username: "@divisi_humas",
       email: "humas@asysyura.id",
-      phone: "",
+      phone: "628111000004",
       passwordHash: await hashPassword("Humas123"),
       role: "divisi_humas",
       divisi: "Divisi Humas",
-      ig: "https://instagram.com",
+      ig: OFFICIAL_IG_URL,
       bio: "Menginput biodata pemateri dan memverifikasi bukti absensi.",
       avatar: defaultAvatar("Humas", "1d4ed8"),
       level: 1,
@@ -310,6 +354,8 @@ async function buildInitialStaff() {
       equippedTheme: "theme-emerald-gold",
       equippedChatTheme: "chat-theme-emerald",
       equippedIgBtn: "ig-btn-standard",
+      equippedPin: "",
+      equippedRare: "",
       notifications: [],
       unreadNotifs: 0,
       blocked: false,
@@ -324,11 +370,11 @@ async function buildInitialStaff() {
       name: "Divisi Editing",
       username: "@divisi_editing",
       email: "editing@asysyura.id",
-      phone: "",
+      phone: "628111000005",
       passwordHash: await hashPassword("Editing123"),
       role: "divisi_editing",
       divisi: "Divisi Editing",
-      ig: "https://instagram.com",
+      ig: OFFICIAL_IG_URL,
       bio: "Mendesain flyer acara dan poster dokumentasi.",
       avatar: defaultAvatar("Editing", "7c3aed"),
       level: 1,
@@ -340,6 +386,8 @@ async function buildInitialStaff() {
       equippedTheme: "theme-emerald-gold",
       equippedChatTheme: "chat-theme-emerald",
       equippedIgBtn: "ig-btn-standard",
+      equippedPin: "",
+      equippedRare: "",
       notifications: [],
       unreadNotifs: 0,
       blocked: false,
@@ -358,7 +406,7 @@ const initialAgendas = [
     title: "Kajian Rutinan Sabtu Malam Asy-Syura",
     time: "Sabtu, 20.00 WIB",
     speaker: "Asatidz Asy-Syura",
-    announcement: "Kajian rutinan Sabtu 20.00 WIB. Absensi menambah +10 poin & progres level."
+    announcement: "Kajian rutinan Sabtu 20.00 WIB. Absensi yang di-ACC menambah +20 poin."
   }
 ];
 
@@ -380,6 +428,7 @@ const initialSedekah = {
 let state = {
   activeTab: "menu-1",
   users: [],
+  flaggedPhones: {}, // { "628xxx": { reason: "Pernah di-kick/diblokir sebelumnya", date: "..." } }
   currentUser: null,
   agendas: [],
   attendances: [],
@@ -398,21 +447,40 @@ function closeMobileMenu() {
   document.getElementById("nav-links")?.classList.remove("open");
 }
 
+function triggerBriefMenuLoader(callback) {
+  const loader = document.getElementById("menu-transition-loader");
+  loader.classList.remove("hidden");
+  setTimeout(() => {
+    callback();
+    loader.classList.add("hidden");
+  }, 220);
+}
+
+window.handleBrandClick = () => {
+  closeMobileMenu();
+  triggerBriefMenuLoader(() => {
+    switchMainTab("menu-1");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+};
+
 window.switchMainTab = (tabId) => {
   closeMobileMenu();
-  state.activeTab = tabId;
-  document.querySelectorAll(".tab-view").forEach((sec) => {
-    sec.classList.add("hidden");
-    sec.classList.remove("morph-enter");
-  });
-  const target = document.getElementById(`tab-${tabId}`);
-  if (target) {
-    target.classList.remove("hidden");
-    void target.offsetWidth;
-    target.classList.add("morph-enter");
-  }
-  document.querySelectorAll(".nav-tab-btn").forEach((b) => {
-    b.classList.toggle("active", b.dataset.tab === tabId);
+  triggerBriefMenuLoader(() => {
+    state.activeTab = tabId;
+    document.querySelectorAll(".tab-view").forEach((sec) => {
+      sec.classList.add("hidden");
+      sec.classList.remove("morph-enter");
+    });
+    const target = document.getElementById(`tab-${tabId}`);
+    if (target) {
+      target.classList.remove("hidden");
+      void target.offsetWidth;
+      target.classList.add("morph-enter");
+    }
+    document.querySelectorAll(".nav-tab-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.tab === tabId);
+    });
   });
 };
 
@@ -436,6 +504,10 @@ function canManageUsers(user) {
 
 function canApproveAttendance(user) {
   return user && ["ghost", "ceo", "pengurus", "divisi_humas"].includes(user.role);
+}
+
+function canModerateSuggestions(user) {
+  return user && ["ghost", "ceo", "pengurus"].includes(user.role);
 }
 
 function canViewEncryptedProof(user, recordUserId) {
@@ -484,6 +556,8 @@ async function ensureGhostAndDefaults(usersList) {
       equippedTheme: "theme-emerald-gold",
       equippedChatTheme: "chat-theme-emerald",
       equippedIgBtn: "ig-btn-standard",
+      equippedPin: "",
+      equippedRare: "",
       notifications: [],
       unreadNotifs: 0,
       blocked: false,
@@ -529,33 +603,25 @@ async function loadAllData() {
     state.suggestions = sgSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
 
     const chSnap = await getDocs(collection(db, "groupChats"));
-    state.groupChats = chSnap.docs
-      .map((d) => ({ id: d.id, ...d.data() }))
-      .sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    state.groupChats = chSnap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.ts || 0) - (b.ts || 0));
 
     const reqSnap = await getDocs(collection(db, "unlockRequests"));
     state.unlockRequests = reqSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
 
     const sedekahSnap = await getDoc(doc(db, "settings", "sedekah"));
-    if (sedekahSnap.exists()) {
-      state.sedekah = { ...initialSedekah, ...sedekahSnap.data() };
-    } else {
-      state.sedekah = { ...initialSedekah };
-      await setDoc(doc(db, "settings", "sedekah"), state.sedekah);
-    }
+    state.sedekah = sedekahSnap.exists() ? { ...initialSedekah, ...sedekahSnap.data() } : { ...initialSedekah };
 
     const siteSnap = await getDoc(doc(db, "settings", "siteConfig"));
-    if (siteSnap.exists()) {
-      state.heroCover = siteSnap.data().heroCover || "";
-    } else {
-      state.heroCover = "";
-      await setDoc(doc(db, "settings", "siteConfig"), { heroCover: "" });
-    }
+    state.heroCover = siteSnap.exists() ? siteSnap.data().heroCover || "" : "";
+
+    const phoneSnap = await getDoc(doc(db, "settings", "flaggedPhones"));
+    state.flaggedPhones = phoneSnap.exists() ? phoneSnap.data().map || {} : {};
 
     saveLocalState();
   } else {
     const localUsers = JSON.parse(localStorage.getItem("asy_users") || "null") || defaults;
     state.users = await ensureGhostAndDefaults(localUsers);
+    state.flaggedPhones = JSON.parse(localStorage.getItem("asy_flagged_phones") || "{}");
     state.agendas = JSON.parse(localStorage.getItem("asy_agendas") || "null") || [...initialAgendas];
     state.attendances = JSON.parse(localStorage.getItem("asy_attendances") || "[]");
     state.leaveRequests = JSON.parse(localStorage.getItem("asy_leave_reqs") || "[]");
@@ -580,6 +646,7 @@ async function loadAllData() {
 
 function saveLocalState() {
   localStorage.setItem("asy_users", JSON.stringify(state.users));
+  localStorage.setItem("asy_flagged_phones", JSON.stringify(state.flaggedPhones));
   localStorage.setItem("asy_agendas", JSON.stringify(state.agendas));
   localStorage.setItem("asy_attendances", JSON.stringify(state.attendances));
   localStorage.setItem("asy_leave_reqs", JSON.stringify(state.leaveRequests));
@@ -593,17 +660,18 @@ function saveLocalState() {
   localStorage.setItem("asy_unlock_reqs", JSON.stringify(state.unlockRequests));
 }
 
+async function persistFlaggedPhones() {
+  saveLocalState();
+  if (isCloud && db) await setDoc(doc(db, "settings", "flaggedPhones"), { map: state.flaggedPhones });
+}
+
 async function persistUser(user) {
-  if (user.role === "ghost" || ["ceo", "pengurus"].includes(user.role)) {
-    delete user.level;
-  }
+  if (user.role === "ghost" || ["ceo", "pengurus"].includes(user.role)) delete user.level;
   const idx = state.users.findIndex((u) => u.id === user.id);
   if (idx > -1) state.users[idx] = user;
   else state.users.push(user);
 
-  if (state.currentUser && state.currentUser.id === user.id) {
-    state.currentUser = { ...user };
-  }
+  if (state.currentUser && state.currentUser.id === user.id) state.currentUser = { ...user };
   saveLocalState();
   if (isCloud && db) await setDoc(doc(db, "users", user.id), user);
 }
@@ -651,9 +719,11 @@ function readFileAsDataUrl(file) {
 function renderAll() {
   applyHeroCover();
   applyUserThemeAndChat();
+  renderOfficialLinks();
   renderNavbarAuth();
   renderBellBadge();
   renderAnnouncementBoard();
+  renderPublicPosters();
   renderTreeStructure();
   renderAgendas();
   renderAttendances();
@@ -665,6 +735,18 @@ function renderAll() {
   renderSettingMenu();
   renderRoleDashboard();
   lucide.createIcons();
+}
+
+function renderOfficialLinks() {
+  const igEl = document.getElementById("official-ig-btn");
+  if (igEl) igEl.href = isSafeUrl(OFFICIAL_IG_URL) ? OFFICIAL_IG_URL : "https://instagram.com";
+
+  const waJoinEl = document.getElementById("admin-wa-join-btn");
+  if (waJoinEl) {
+    const cleanWa = normalizePhone(WA_ADMIN_JOIN_NUMBER);
+    const joinMsg = encodeURIComponent("Assalamu'alaikum Admin Asy-Syura, saya ingin bergabung dengan Asy-Syura.");
+    waJoinEl.href = `https://wa.me/${cleanWa}?text=${joinMsg}`;
+  }
 }
 
 function applyHeroCover() {
@@ -683,9 +765,11 @@ function applyUserThemeAndChat() {
 }
 
 function renderNavbarAuth() {
+  const loggedIn = Boolean(state.currentUser);
+  document.getElementById("open-shop-btn").classList.toggle("hidden", !loggedIn);
   document.getElementById("nav-tab-menu-4").classList.toggle("hidden", !hasRoleMenu4(state.currentUser));
-  const area = document.getElementById("auth-nav-area");
 
+  const area = document.getElementById("auth-nav-area");
   if (!state.currentUser) {
     area.innerHTML = `<button class="btn-primary" onclick="openAuthModal()"><i data-lucide="log-in"></i> Masuk</button>`;
     return;
@@ -720,8 +804,7 @@ function renderBellBadge() {
 window.openNotifModal = async () => {
   closeMobileMenu();
   if (!state.currentUser) {
-    alert("Silakan login untuk melihat notifikasi akun.");
-    openAuthModal();
+    openLoginPromptGlass("Silakan login untuk melihat notifikasi akun Anda.");
     return;
   }
   const notifs = state.currentUser.notifications || [];
@@ -760,8 +843,35 @@ function renderAnnouncementBoard() {
     .join("");
 }
 
+// Poster Dokumentasi di Menu Utama (Terlihat Tanpa Login, Hanya Dilihat, Tidak Bisa Diunduh)
+function renderPublicPosters() {
+  const wrap = document.getElementById("public-poster-gallery");
+  const posters = [];
+  state.eventColumns.forEach((ev) => {
+    if (ev.docPosterImage) posters.push({ title: ev.title, date: ev.date, label: "Poster Dokumentasi", img: ev.docPosterImage });
+    if (ev.flyerImage) posters.push({ title: ev.title, date: ev.date, label: "Flyer Acara", img: ev.flyerImage });
+  });
+
+  if (!posters.length) {
+    wrap.innerHTML = `<div class="glass-card panel-box text-center"><p class="muted-sm">Poster dokumentasi acara Asy-Syura akan tampil di sini setelah diunggah Divisi Editing.</p></div>`;
+    return;
+  }
+
+  wrap.innerHTML = posters
+    .map(
+      (p) => `
+      <div class="glass-card public-poster-card" onclick="openLightboxImg('${escapeHtml(p.img)}', '${escapeHtml(p.title)} (${escapeHtml(p.label)})')">
+        <img src="${escapeHtml(p.img)}" alt="${escapeHtml(p.title)}" class="no-save-img" draggable="false" oncontextmenu="return false;" />
+        <strong>${escapeHtml(p.title)}</strong>
+        <div class="muted-sm">${escapeHtml(p.label)} • ${escapeHtml(p.date)}</div>
+      </div>
+    `
+    )
+    .join("");
+}
+
 // =========================================================================
-// BATAS 5x LOGIN & 5x LOGOUT PER HARI (TANPA MENU REGISTRASI PUBLIK)
+// LOGIN + ANIMASI LAFAZ ARAB + BATAS 5x LOGIN & 5x LOGOUT / HARI
 // =========================================================================
 function getDailyAuthCount(userId, type) {
   return Number(localStorage.getItem(`asy_auth_${type}_${getTodayKey()}_${userId}`) || "0");
@@ -805,12 +915,22 @@ document.getElementById("close-auth-modal").addEventListener("click", () => docu
 
 function findUser(identifier) {
   const clean = identifier.trim().toLowerCase();
+  const cleanPhone = normalizePhone(identifier);
   return state.users.find(
     (u) =>
       u.email.toLowerCase() === clean ||
       (u.username && u.username.toLowerCase() === clean) ||
-      (u.phone && u.phone.toLowerCase() === clean)
+      (cleanPhone && normalizePhone(u.phone) === cleanPhone)
   );
+}
+
+function playArabicLoginSplash(onDone) {
+  const splash = document.getElementById("arabic-login-splash");
+  splash.classList.remove("hidden");
+  setTimeout(() => {
+    splash.classList.add("hidden");
+    onDone();
+  }, 1450);
 }
 
 document.getElementById("login-form").addEventListener("submit", async (e) => {
@@ -840,7 +960,7 @@ document.getElementById("login-form").addEventListener("submit", async (e) => {
 
   if (!user) {
     loginCooldownUntil = Date.now() + 2000;
-    al.textContent = "Akun belum terdaftar/diaktifkan oleh Pengurus atau kata sandi salah.";
+    al.textContent = "Akun belum diaktifkan oleh Pengurus atau kredensial salah.";
     al.classList.remove("hidden");
     return;
   }
@@ -902,7 +1022,10 @@ document.getElementById("login-form").addEventListener("submit", async (e) => {
   document.getElementById("login-form").reset();
   document.getElementById("auth-modal").classList.add("hidden");
   closeMobileMenu();
-  renderAll();
+
+  playArabicLoginSplash(() => {
+    renderAll();
+  });
 });
 
 document.getElementById("send-unlock-confirm-btn").addEventListener("click", async () => {
@@ -951,24 +1074,27 @@ document.getElementById("direct-reset-form").addEventListener("submit", async (e
 });
 
 // =========================================================================
-// STRUKTUR POHON TERSTRUKTUR & BERANDA PROFIL ANGGOTA SAAT DIKLIK
+// STRUKTUR POHON & BERANDA PROFIL ANGGOTA (TERMASUK PIN DI BAWAH NAMA)
 // =========================================================================
 function renderTreeStructure() {
   const visibleUsers = state.users.filter((u) => !u.blocked && u.role !== "ghost");
 
   const renderCard = (u) => {
     const lux = isLuxuryRole(u) ? "luxury-card" : "";
+    const rare = u.equippedRare ? "rare-aura-card" : "";
     const borderCls = u.equippedBorder || "";
     const nameCls = u.equippedNameStyle || "";
     const lvlBadge = hasLevelField(u) ? `<span class="level-badge">Lv.${u.level || 1}</span>` : "";
+    const pinHtml = u.equippedPin ? `<div class="equipped-pin-sub">${escapeHtml(u.equippedPin)}</div>` : "";
 
     return `
-      <div class="member-mini-card ${lux}" onclick="openMemberDetail('${escapeHtml(u.id)}')">
+      <div class="member-mini-card ${lux} ${rare}" onclick="openMemberDetail('${escapeHtml(u.id)}')">
         <div class="avatar-ring ${escapeHtml(borderCls)}">
           <img src="${escapeHtml(u.avatar)}" alt="${escapeHtml(u.name)}" class="clean-profile-img" />
         </div>
         <div><span class="role-badge">${escapeHtml(u.divisi)}</span>${lvlBadge}</div>
         <div class="mt-1 ${escapeHtml(nameCls)}">${escapeHtml(u.name)}</div>
+        ${pinHtml}
         <small class="muted-sm">${escapeHtml(u.username || "")}</small>
       </div>
     `;
@@ -997,6 +1123,10 @@ window.openMemberDetail = (uid) => {
   nameEl.className = `mt-1 ${u.equippedNameStyle || ""}`;
   nameEl.textContent = u.name;
 
+  const pinEl = document.getElementById("detail-pin");
+  pinEl.textContent = u.equippedPin || "";
+  pinEl.classList.toggle("hidden", !u.equippedPin);
+
   document.getElementById("detail-username").textContent = u.username || "";
   document.getElementById("detail-bio").textContent = u.bio || "";
 
@@ -1012,12 +1142,16 @@ window.openMemberDetail = (uid) => {
 document.getElementById("close-member-detail").addEventListener("click", () => document.getElementById("member-detail-modal").classList.add("hidden"));
 
 // =========================================================================
-// SHOP KOSTUMISASI (TERPISAH + PRATINJAU + BELI/BATAL + TERKUNCI 1x)
+// SHOP KOSTUMISASI + PIN/LENCANA + ITEM LANGKA INTERAKTIF
 // =========================================================================
 let previewingShopItem = null;
 
 window.openShopModal = () => {
   closeMobileMenu();
+  if (!state.currentUser) {
+    openLoginPromptGlass("Silakan login terlebih dahulu untuk membuka Shop Asy-Syura.");
+    return;
+  }
   renderShopModal();
   document.getElementById("shop-modal").classList.remove("hidden");
 };
@@ -1030,16 +1164,22 @@ function buildItemPreviewHtml(item, user) {
     return `<div class="avatar-ring lg-avatar ${escapeHtml(item.cssClass)}"><img src="${escapeHtml(av)}" alt="Preview" class="clean-profile-img" /></div>`;
   }
   if (item.category === "name_style") {
-    return `<div class="${escapeHtml(item.cssClass)}" style="font-size:1.35rem;">${escapeHtml(user?.name || "Nama Anggota")}</div>`;
+    return `<div class="${escapeHtml(item.cssClass)}" style="font-size:1.3rem;">${escapeHtml(user?.name || "Nama Anggota")}</div>`;
   }
   if (item.category === "theme") {
-    return `<div class="glass-card ${escapeHtml(item.themeClass)}" style="padding:1rem;width:100%;">Pratinjau Latar Tema: <strong>${escapeHtml(item.name)}</strong></div>`;
+    return `<div class="glass-card ${escapeHtml(item.themeClass)}" style="padding:0.9rem;width:100%;">Tema Latar: <strong>${escapeHtml(item.name)}</strong></div>`;
   }
   if (item.category === "chat_theme") {
-    return `<div class="chat-bubble ${escapeHtml(item.chatClass)}" style="width:100%;">Pratinjau Pesan Chat Grup: <strong>${escapeHtml(item.name)}</strong></div>`;
+    return `<div class="chat-bubble ${escapeHtml(item.chatClass)}" style="width:100%;">Chat Grup: <strong>${escapeHtml(item.name)}</strong></div>`;
   }
   if (item.category === "ig_btn") {
     return `<span class="ig-btn-base ${escapeHtml(item.igClass)}">Kunjungi Instagram</span>`;
+  }
+  if (item.category === "pin") {
+    return `<div style="text-align:center;"><div style="font-size:1.05rem;font-weight:700;">${escapeHtml(user?.name || "Anggota")}</div><span class="equipped-pin-sub">${escapeHtml(item.pinLabel)}</span></div>`;
+  }
+  if (item.category === "rare_item") {
+    return `<div class="glass-card rare-aura-card" style="padding:0.9rem;width:100%;text-align:center;"><span class="rare-pill">ITEM LANGKA</span><div class="mt-1"><strong>${escapeHtml(item.name)}</strong></div></div>`;
   }
   return `<strong>${escapeHtml(item.name)}</strong>`;
 }
@@ -1051,11 +1191,13 @@ function renderShopModal() {
 
   document.getElementById("modal-shop-grid").innerHTML = SHOP_CATALOG.map((it) => {
     const bought = owned.includes(it.id);
+    const rareCls = it.rare ? "rare-aura-card" : "";
     return `
-      <div class="shop-card" onclick="openShopItemPreview('${escapeHtml(it.id)}')" style="cursor:pointer;">
+      <div class="shop-card ${rareCls}" onclick="openShopItemPreview('${escapeHtml(it.id)}')" style="cursor:pointer;">
         <div>
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
             <strong>${escapeHtml(it.name)}</strong>
+            ${it.rare ? `<span class="rare-pill">Langka</span>` : ""}
             ${bought ? `<span class="owned-pill">Terbeli</span>` : `<span class="role-badge">${it.price} Poin</span>`}
           </div>
           <div class="preview-stage mt-1">${buildItemPreviewHtml(it, u)}</div>
@@ -1103,10 +1245,9 @@ document.getElementById("cancel-buy-item-btn").addEventListener("click", () => {
 document.getElementById("confirm-buy-item-btn").addEventListener("click", async () => {
   if (!previewingShopItem) return;
   if (!state.currentUser) {
-    alert("Silakan login terlebih dahulu.");
     document.getElementById("shop-preview-modal").classList.add("hidden");
     document.getElementById("shop-modal").classList.add("hidden");
-    openAuthModal();
+    openLoginPromptGlass("Silakan login untuk membeli item Shop.");
     return;
   }
 
@@ -1125,7 +1266,7 @@ document.getElementById("confirm-buy-item-btn").addEventListener("click", async 
   u.points -= item.price;
   u.ownedItems.push(item.id);
   applyEquipByCategory(u, item, true);
-  addUserNotification(u, `Pembelian "${item.name}" (${item.price} poin) berhasil & tersimpan permanen.`);
+  addUserNotification(u, `Pembelian "${item.name}" (${item.price} poin) berhasil & langsung terpasang.`);
 
   await persistUser(u);
   previewingShopItem = null;
@@ -1136,12 +1277,13 @@ document.getElementById("confirm-buy-item-btn").addEventListener("click", async 
 });
 
 function applyEquipByCategory(userObj, item, isEquip) {
-  const val = isEquip ? item.cssClass || item.themeClass || item.chatClass || item.igClass || "" : "";
-  if (item.category === "border") userObj.equippedBorder = val;
-  if (item.category === "name_style") userObj.equippedNameStyle = val;
+  if (item.category === "border") userObj.equippedBorder = isEquip ? item.cssClass : "";
+  if (item.category === "name_style") userObj.equippedNameStyle = isEquip ? item.cssClass : "";
   if (item.category === "theme") userObj.equippedTheme = isEquip ? item.themeClass : "theme-emerald-gold";
   if (item.category === "chat_theme") userObj.equippedChatTheme = isEquip ? item.chatClass : "chat-theme-emerald";
   if (item.category === "ig_btn") userObj.equippedIgBtn = isEquip ? item.igClass : "ig-btn-standard";
+  if (item.category === "pin") userObj.equippedPin = isEquip ? item.pinLabel : "";
+  if (item.category === "rare_item") userObj.equippedRare = isEquip ? item.rareClass : "";
 }
 
 function isItemCurrentlyEquipped(userObj, item) {
@@ -1151,6 +1293,8 @@ function isItemCurrentlyEquipped(userObj, item) {
   if (item.category === "theme") return userObj.equippedTheme === item.themeClass;
   if (item.category === "chat_theme") return userObj.equippedChatTheme === item.chatClass;
   if (item.category === "ig_btn") return userObj.equippedIgBtn === item.igClass;
+  if (item.category === "pin") return userObj.equippedPin === item.pinLabel;
+  if (item.category === "rare_item") return userObj.equippedRare === item.rareClass;
   return false;
 }
 
@@ -1168,7 +1312,7 @@ window.toggleEquipShopItem = async (itemId) => {
 };
 
 // =========================================================================
-// MENU 3: SETTING AKUN ALA FACEBOOK + POPUP GLASSMORPH (OKE / BATAL)
+// MENU 3: SETTING AKUN ALA FACEBOOK + PIN + KRITIK/SARAN (+20 POIN ACC)
 // =========================================================================
 let pendingFbPhotoDataUrl = "";
 
@@ -1193,6 +1337,10 @@ function renderSettingMenu() {
   const nameEl = document.getElementById("fb-display-name");
   nameEl.className = `fb-clickable-name ${u.equippedNameStyle || ""}`;
   nameEl.textContent = u.name;
+
+  const pinEl = document.getElementById("fb-equipped-pin");
+  pinEl.textContent = u.equippedPin || "";
+  pinEl.classList.toggle("hidden", !u.equippedPin);
 
   document.getElementById("fb-display-bio").textContent = u.bio || "";
   document.getElementById("fb-username-input").value = u.username || "";
@@ -1238,7 +1386,6 @@ window.toggleFbPhotoMenu = (e) => {
   document.getElementById("fb-photo-action-menu").classList.toggle("hidden");
 };
 window.hideFbPhotoMenu = () => document.getElementById("fb-photo-action-menu").classList.add("hidden");
-
 window.triggerFbPhotoUpload = () => {
   hideFbPhotoMenu();
   document.getElementById("fb-photo-file-input").click();
@@ -1273,7 +1420,6 @@ window.openFbNameEditor = () => {
   document.getElementById("fb-name-input").value = state.currentUser.name;
   document.getElementById("fb-name-editor").classList.remove("hidden");
 };
-
 window.cancelFbNameEditor = () => document.getElementById("fb-name-editor").classList.add("hidden");
 
 window.submitFbNameChange = () => {
@@ -1322,7 +1468,7 @@ document.getElementById("fb-details-form").addEventListener("submit", (e) => {
     const cVal = document.getElementById("fb-contact-input").value.trim();
     if (cVal) {
       if (cVal.includes("@")) u.email = cVal.toLowerCase();
-      else u.phone = cVal;
+      else u.phone = normalizePhone(cVal);
     }
     u.ig = document.getElementById("fb-ig-input").value.trim();
     u.bio = document.getElementById("fb-bio-input").value.trim();
@@ -1345,15 +1491,20 @@ document.getElementById("self-delete-account-btn").addEventListener("click", () 
   });
 });
 
-// Kotak Saran + Unduh PDF
+// Kritik / Saran (Hanya Saat Login + +20 Poin Saat Di-ACC + Hapus Oleh Akun Ghost)
 document.getElementById("suggestion-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (!state.currentUser) return;
+  if (!state.currentUser) {
+    openLoginPromptGlass("Silakan login untuk mengirim kritik/saran.");
+    return;
+  }
   const sItem = {
     id: "sug-" + Date.now(),
-    author: state.currentUser.role === "ghost" ? "Anggota" : state.currentUser.name,
+    userId: state.currentUser.id,
+    author: state.currentUser.role === "ghost" ? "Anggota Asy-Syura" : state.currentUser.name,
     title: document.getElementById("suggestion-title").value.trim(),
     body: document.getElementById("suggestion-body").value.trim(),
+    status: "pending",
     createdAt: new Date().toLocaleString("id-ID")
   };
   state.suggestions.unshift(sItem);
@@ -1361,29 +1512,55 @@ document.getElementById("suggestion-form").addEventListener("submit", async (e) 
   if (isCloud && db) await setDoc(doc(db, "suggestions", sItem.id), sItem);
   e.target.reset();
   renderRoleDashboard();
-  alert("Saran terkirim!");
+  alert("Kritik/saran terkirim! Menunggu ACC untuk memperoleh +20 poin.");
 });
+
+window.accSuggestion = async (sugId) => {
+  if (!canModerateSuggestions(state.currentUser)) return;
+  const s = state.suggestions.find((x) => x.id === sugId);
+  if (!s || s.status === "approved") return;
+  s.status = "approved";
+
+  const authorUser = state.users.find((u) => u.id === s.userId);
+  if (authorUser && authorUser.role !== "ghost") {
+    authorUser.points = (authorUser.points || 0) + 20;
+    addUserNotification(authorUser, `Kritik/saran "${s.title}" di-ACC! Anda mendapatkan +20 poin.`);
+    await persistUser(authorUser);
+  }
+
+  saveLocalState();
+  if (isCloud && db) await updateDoc(doc(db, "suggestions", sugId), { status: "approved" });
+  renderAll();
+};
+
+window.ghostDeleteSuggestion = async (sugId) => {
+  if (state.currentUser?.role !== "ghost") return;
+  state.suggestions = state.suggestions.filter((x) => x.id !== sugId);
+  saveLocalState();
+  if (isCloud && db) await deleteDoc(doc(db, "suggestions", sugId));
+  renderRoleDashboard();
+};
 
 document.getElementById("download-suggestions-pdf-btn")?.addEventListener("click", () => {
   const lines = state.suggestions.map((s, idx) => `${idx + 1}. [${s.title}] (${s.author}): ${s.body}`);
-  const textContent = (lines.join(" | ") || "Belum ada saran.").replace(/[()]/g, "").slice(0, 900);
+  const textContent = (lines.join(" | ") || "Belum ada kritik/saran.").replace(/[()]/g, "").slice(0, 900);
   const pdf = [
     "%PDF-1.4",
     "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
     "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
     "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj",
-    `4 0 obj << /Length 220 >> stream\nBT /F1 12 Tf 45 740 Td (KOTAK SARAN ASY-SYURA) Tj 0 -22 Td /F1 10 Tf (${textContent.slice(0, 120)}) Tj 0 -16 Td (${textContent.slice(120, 240)}) Tj ET\nendstream endobj`,
+    `4 0 obj << /Length 220 >> stream\nBT /F1 12 Tf 45 740 Td (KRITIK & SARAN ASY-SYURA) Tj 0 -22 Td /F1 10 Tf (${textContent.slice(0, 120)}) Tj 0 -16 Td (${textContent.slice(120, 240)}) Tj ET\nendstream endobj`,
     "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj",
     "xref\n0 6\n0000000000 65535 f \ntrailer << /Size 6 /Root 1 0 R >>\nstartxref\n400\n%%EOF"
   ].join("\n");
   const a = document.createElement("a");
   a.href = "data:application/pdf;base64," + btoa(unescape(encodeURIComponent(pdf)));
-  a.download = "Kotak_Saran_Asy_Syura.pdf";
+  a.download = "Kritik_Saran_Asy_Syura.pdf";
   a.click();
 });
 
 // =========================================================================
-// AGENDA, ABSENSI (+10 POIN & PROGRES LEVEL), IZIN, ARSIP & CHAT GRUB
+// AGENDA, ABSENSI PRIVAT PER AKUN (+20 POIN), IZIN, ARSIP & CHAT GRUB PRIVAT
 // =========================================================================
 let tempAbsensiProof = "";
 let currentAttFilter = "all";
@@ -1394,25 +1571,45 @@ document.getElementById("attendance-status-filter").addEventListener("change", (
 });
 
 function renderAgendas() {
+  const loggedIn = Boolean(state.currentUser);
   const canCreate = state.currentUser && ["ghost", "ceo", "divisi_acara", "pengurus"].includes(state.currentUser.role);
+  document.getElementById("member-leave-btn").classList.toggle("hidden", !loggedIn);
   document.getElementById("divisi-acara-add-agenda-btn").classList.toggle("hidden", !canCreate);
+  document.getElementById("personal-attendance-section").classList.toggle("hidden", !loggedIn);
+  document.getElementById("group-chat-section").classList.toggle("hidden", !loggedIn);
+
   const wib = getWibNowInfo();
 
   document.getElementById("agenda-list").innerHTML = state.agendas
-    .map(
-      (ag) => `
-      <div class="agenda-card">
-        <div>
-          <div class="agenda-meta">${escapeHtml(ag.time)} • ${escapeHtml(ag.speaker)}</div>
-          <h4>${escapeHtml(ag.title)}</h4>
-          <p class="muted-sm mt-1">${escapeHtml(ag.announcement)}</p>
+    .map((ag) => {
+      if (!loggedIn) {
+        return `
+          <div class="agenda-card">
+            <div>
+              <div class="agenda-meta">${escapeHtml(ag.time)} • ${escapeHtml(ag.speaker)}</div>
+              <h4>${escapeHtml(ag.title)}</h4>
+              <p class="muted-sm mt-1">${escapeHtml(ag.announcement)}</p>
+            </div>
+            <button class="btn-outline-gold" onclick="openLoginPromptGlass('Menu absen hanya bisa dilihat dan diakses setelah login akun.')">
+              <i data-lucide="lock"></i> Login untuk Absen
+            </button>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="agenda-card">
+          <div>
+            <div class="agenda-meta">${escapeHtml(ag.time)} • ${escapeHtml(ag.speaker)}</div>
+            <h4>${escapeHtml(ag.title)}</h4>
+            <p class="muted-sm mt-1">${escapeHtml(ag.announcement)}</p>
+          </div>
+          <button class="btn-primary" ${!wib.isSaturday20Wib ? "disabled" : ""} onclick="handleOpenAbsensi('${escapeHtml(ag.id)}', '${escapeHtml(ag.title).replace(/'/g, "\\'")}')">
+            <i data-lucide="camera"></i> ${wib.isSaturday20Wib ? "Absen (+20 Poin)" : "Terkunci (Sabtu 20.00 WIB)"}
+          </button>
         </div>
-        <button class="btn-primary" ${!wib.isSaturday20Wib ? "disabled" : ""} onclick="handleOpenAbsensi('${escapeHtml(ag.id)}', '${escapeHtml(ag.title).replace(/'/g, "\\'")}')">
-          <i data-lucide="camera"></i> ${wib.isSaturday20Wib ? "Absen (+10 Poin)" : "Terkunci (Sabtu 20.00 WIB)"}
-        </button>
-      </div>
-    `
-    )
+      `;
+    })
     .join("");
 }
 
@@ -1446,8 +1643,7 @@ document.getElementById("agenda-form").addEventListener("submit", async (e) => {
 
 window.handleOpenAbsensi = (agendaId, agendaTitle) => {
   if (!state.currentUser) {
-    alert("Silakan login terlebih dahulu.");
-    openAuthModal();
+    openLoginPromptGlass("Silakan login untuk mengakses menu absen.");
     return;
   }
   if (!getWibNowInfo().isSaturday20Wib) {
@@ -1499,13 +1695,20 @@ document.getElementById("absensi-form").addEventListener("submit", async (e) => 
   alert("Bukti absensi terenkripsi terkirim.");
 });
 
+// Rekap Absensi Hanya Milik Akun yang Sedang Login
 function renderAttendances() {
   const container = document.getElementById("attendance-list");
+  if (!state.currentUser) {
+    container.innerHTML = "";
+    return;
+  }
+
   const canAcc = canApproveAttendance(state.currentUser);
-  const filtered = currentAttFilter === "all" ? state.attendances : state.attendances.filter((a) => a.status === currentAttFilter);
+  const myRecords = state.attendances.filter((a) => a.userId === state.currentUser.id);
+  const filtered = currentAttFilter === "all" ? myRecords : myRecords.filter((a) => a.status === currentAttFilter);
 
   if (!filtered.length) {
-    container.innerHTML = `<p class="muted-sm">Belum ada rekap absensi.</p>`;
+    container.innerHTML = `<p class="muted-sm">Belum ada rekap absensi pada akun Anda.</p>`;
     return;
   }
 
@@ -1526,13 +1729,13 @@ function renderAttendances() {
           ${
             canSee
               ? `<img src="${escapeHtml(img)}" alt="Bukti" class="att-proof-img" onclick="openLightboxImg('${escapeHtml(img)}', '${escapeHtml(a.userName)}')" />`
-              : `<div class="encrypted-lock-box">Terenkripsi • Hanya pemilik akun & Divisi Humas</div>`
+              : `<div class="encrypted-lock-box">Terenkripsi</div>`
           }
           <p class="muted-sm">${escapeHtml(a.note || "-")}</p>
           ${
             canAcc && a.status === "pending"
               ? `<div style="display:flex;gap:8px;margin-top:8px;">
-                  <button class="btn-sm btn-approve" onclick="decideAttendance('${escapeHtml(a.id)}', 'approved')">ACC (+10 Poin)</button>
+                  <button class="btn-sm btn-approve" onclick="decideAttendance('${escapeHtml(a.id)}', 'approved')">ACC (+20 Poin)</button>
                   <button class="btn-sm btn-reject" onclick="decideAttendance('${escapeHtml(a.id)}', 'rejected')">Tolak</button>
                 </div>`
               : ""
@@ -1552,7 +1755,7 @@ window.decideAttendance = async (attId, decision) => {
   if (decision === "approved") {
     const member = state.users.find((u) => u.id === rec.userId);
     if (member && member.role !== "ghost") {
-      member.points = (member.points || 0) + 10;
+      member.points = (member.points || 0) + 20;
       if (hasLevelField(member)) {
         member.levelProgress = (member.levelProgress || 0) + 25;
         if (member.levelProgress >= 100) {
@@ -1560,7 +1763,7 @@ window.decideAttendance = async (attId, decision) => {
           member.levelProgress = 0;
         }
       }
-      addUserNotification(member, `Absensi "${rec.agendaTitle}" di-ACC! +10 poin & progres level bertambah.`);
+      addUserNotification(member, `Absensi "${rec.agendaTitle}" di-ACC! +20 poin & progres level bertambah.`);
       await persistUser(member);
     }
   }
@@ -1572,8 +1775,7 @@ window.decideAttendance = async (attId, decision) => {
 
 window.openLeaveModal = () => {
   if (!state.currentUser) {
-    alert("Silakan login terlebih dahulu.");
-    openAuthModal();
+    openLoginPromptGlass("Silakan login untuk mengajukan izin/cuti.");
     return;
   }
   document.getElementById("leave-modal").classList.remove("hidden");
@@ -1598,16 +1800,22 @@ document.getElementById("leave-form").addEventListener("submit", async (e) => {
   e.target.reset();
   document.getElementById("leave-modal").classList.add("hidden");
   renderLeaveRequests();
-  alert("Pengajuan izin/cuti tercatat (poin tidak bertambah).");
+  alert("Pengajuan izin/cuti tercatat di akun Anda (poin tidak bertambah).");
 });
 
+// Pengajuan Izin Hanya Tampil di Akun Pemiliknya
 function renderLeaveRequests() {
   const wrap = document.getElementById("leave-requests-list");
-  if (!state.leaveRequests.length) {
-    wrap.innerHTML = `<p class="muted-sm">Belum ada pengajuan izin/cuti.</p>`;
+  if (!state.currentUser) {
+    wrap.innerHTML = "";
     return;
   }
-  wrap.innerHTML = state.leaveRequests
+  const mine = state.leaveRequests.filter((l) => l.userId === state.currentUser.id);
+  if (!mine.length) {
+    wrap.innerHTML = `<p class="muted-sm">Belum ada pengajuan izin/cuti pada akun Anda.</p>`;
+    return;
+  }
+  wrap.innerHTML = mine
     .map(
       (l) => `
       <div class="leave-item">
@@ -1634,11 +1842,11 @@ function renderEventColumnsTable() {
       <tr>
         <td><strong>${escapeHtml(ev.title)}</strong><div class="muted-sm">${escapeHtml(ev.date)}</div></td>
         <td>
-          ${ev.flyerImage ? `<img src="${escapeHtml(ev.flyerImage)}" class="slot-thumb" onclick="openLightboxImg('${escapeHtml(ev.flyerImage)}', 'Flyer')" />` : `<span class="muted-sm">Kosong</span><br/>`}
+          ${ev.flyerImage ? `<img src="${escapeHtml(ev.flyerImage)}" class="slot-thumb no-save-img" draggable="false" oncontextmenu="return false;" onclick="openLightboxImg('${escapeHtml(ev.flyerImage)}', 'Flyer')" />` : `<span class="muted-sm">Kosong</span><br/>`}
           ${canEdit ? `<button class="btn-sm btn-outline-gold mt-1" onclick="openMediaUpload('${escapeHtml(ev.id)}', 'flyer')">Upload Flyer</button>` : ""}
         </td>
         <td>
-          ${ev.docPosterImage ? `<img src="${escapeHtml(ev.docPosterImage)}" class="slot-thumb" onclick="openLightboxImg('${escapeHtml(ev.docPosterImage)}', 'Dokumentasi')" />` : `<span class="muted-sm">Kosong</span><br/>`}
+          ${ev.docPosterImage ? `<img src="${escapeHtml(ev.docPosterImage)}" class="slot-thumb no-save-img" draggable="false" oncontextmenu="return false;" onclick="openLightboxImg('${escapeHtml(ev.docPosterImage)}', 'Dokumentasi')" />` : `<span class="muted-sm">Kosong</span><br/>`}
           ${canEdit ? `<button class="btn-sm btn-outline-gold mt-1" onclick="openMediaUpload('${escapeHtml(ev.id)}', 'docPoster')">Upload Poster</button>` : ""}
         </td>
         <td>
@@ -1689,7 +1897,6 @@ window.openMediaUpload = (eventId, slot) => {
   }
   document.getElementById("media-upload-modal").classList.remove("hidden");
 };
-
 document.getElementById("close-media-upload").addEventListener("click", () => document.getElementById("media-upload-modal").classList.add("hidden"));
 
 document.getElementById("media-file-input").addEventListener("change", async (e) => {
@@ -1720,7 +1927,7 @@ document.getElementById("media-upload-form").addEventListener("submit", async (e
   saveLocalState();
   if (isCloud && db) await setDoc(doc(db, "eventColumns", ev.id), ev);
   document.getElementById("media-upload-modal").classList.add("hidden");
-  renderEventColumnsTable();
+  renderAll();
 });
 
 function renderArchives() {
@@ -1752,10 +1959,14 @@ window.deleteArchiveItem = async (archId) => {
   renderArchives();
 };
 
-// Chat Grup Permanen + Hapus Pesan oleh Akun Ghost
+// Chat Grup: Hanya Terlihat & Dikirim Oleh Akun yang Sudah Login
 function renderGroupChats() {
   const wrap = document.getElementById("group-chat-messages");
-  const isGhost = state.currentUser?.role === "ghost";
+  if (!state.currentUser) {
+    wrap.innerHTML = "";
+    return;
+  }
+  const isGhost = state.currentUser.role === "ghost";
 
   if (!state.groupChats.length) {
     wrap.innerHTML = `<p class="muted-sm">Belum ada pesan di chat grup.</p>`;
@@ -1792,8 +2003,7 @@ window.ghostDeleteChat = async (chatId) => {
 document.getElementById("group-chat-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!state.currentUser) {
-    alert("Silakan login untuk mengirim pesan.");
-    openAuthModal();
+    openLoginPromptGlass("Silakan login untuk mengirim pesan di chat grup.");
     return;
   }
   const inp = document.getElementById("group-chat-input");
@@ -1817,7 +2027,7 @@ document.getElementById("group-chat-form").addEventListener("submit", async (e) 
 });
 
 // =========================================================================
-// SEDEKAH (TERSINKRONISASI FIRESTORE + KONFIRMASI KE PENGURUS)
+// SEDEKAH (TERBUKA UNTUK UMUM + LANGSUNG KE WHATSAPP "konfirmasi sedekah")
 // =========================================================================
 let tempSedekahQr = "";
 
@@ -1830,7 +2040,7 @@ function renderSedekah() {
     <div class="sedekah-card qr-box text-center">
       <h4>Scan QR Sedekah</h4>
       <p class="muted-sm">${escapeHtml(s.title)}</p>
-      ${s.qrImage ? `<img src="${escapeHtml(s.qrImage)}" alt="QR Sedekah" onclick="openLightboxImg('${escapeHtml(s.qrImage)}', 'QR Sedekah')" />` : `<p class="muted-sm mt-2">QR belum diatur.</p>`}
+      ${s.qrImage ? `<img src="${escapeHtml(s.qrImage)}" alt="QR Sedekah" class="no-save-img" draggable="false" oncontextmenu="return false;" onclick="openLightboxImg('${escapeHtml(s.qrImage)}', 'QR Sedekah')" />` : `<p class="muted-sm mt-2">QR belum diatur.</p>`}
     </div>
     <div class="sedekah-card">
       <h4>Rekening Transfer Sedekah</h4>
@@ -1857,19 +2067,11 @@ window.copyTextValue = async (val) => {
   catch { prompt("Salin:", val); }
 };
 
-window.confirmSedekahToPengurus = async () => {
-  if (!state.currentUser) {
-    alert("Silakan login terlebih dahulu.");
-    openAuthModal();
-    return;
-  }
-  const pengurusList = state.users.filter((u) => u.role === "pengurus");
-  for (const p of pengurusList) {
-    addUserNotification(p, `Konfirmasi scan QR sedekah dari ${state.currentUser.name} (${state.currentUser.username || state.currentUser.email}).`);
-    await persistUser(p);
-  }
-  renderBellBadge();
-  alert("Konfirmasi scan QR sedekah dikirim ke Pengurus! Poin ditambahkan oleh Akun Ghost.");
+// Terbuka untuk umum (tanpa harus login) -> mengarah ke WA pribadi dengan teks "konfirmasi sedekah"
+window.confirmSedekahToPengurus = () => {
+  const cleanWa = normalizePhone(WA_SEDEKAH_CONFIRM_NUMBER);
+  const text = encodeURIComponent("konfirmasi sedekah");
+  window.open(`https://wa.me/${cleanWa}?text=${text}`, "_blank", "noopener,noreferrer");
 };
 
 window.openSedekahModal = () => {
@@ -1888,7 +2090,6 @@ window.openSedekahModal = () => {
   }
   document.getElementById("sedekah-modal").classList.remove("hidden");
 };
-
 document.getElementById("close-sedekah-modal").addEventListener("click", () => document.getElementById("sedekah-modal").classList.add("hidden"));
 
 document.getElementById("sedekah-qr-input").addEventListener("change", async (e) => {
@@ -1919,7 +2120,7 @@ document.getElementById("sedekah-form").addEventListener("submit", async (e) => 
 });
 
 // =========================================================================
-// MENU 4: DASHBOARD PERAN & AKTIVASI AKUN OLEH PENGURUS / CEO / GHOST
+// MENU 4: DASHBOARD PERAN, 1 NOMOR = 1 AKUN + DISCLAIMER KICK/BLOKIR
 // =========================================================================
 function generateSpeakerPdfBlobUrl(sp) {
   const pdf = [
@@ -1974,8 +2175,25 @@ function renderRoleDashboard() {
   }
 
   document.getElementById("suggestions-list-preview").innerHTML = state.suggestions.length
-    ? state.suggestions.map((s) => `<div class="req-item"><strong>${escapeHtml(s.title)}</strong> <small class="muted-sm">(${escapeHtml(s.author)})</small><p class="muted-sm mt-1">${escapeHtml(s.body)}</p></div>`).join("")
-    : `<p class="muted-sm">Belum ada saran masuk.</p>`;
+    ? state.suggestions
+        .map((s) => {
+          const stBadge = s.status === "approved" ? `<span class="status-pill status-approved">Di-ACC (+20 Poin)</span>` : `<span class="status-pill status-pending">Menunggu</span>`;
+          return `
+            <div class="req-item">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong>${escapeHtml(s.title)}</strong> ${stBadge}
+              </div>
+              <small class="muted-sm">Oleh: ${escapeHtml(s.author)} • ${escapeHtml(s.createdAt)}</small>
+              <p class="muted-sm mt-1">${escapeHtml(s.body)}</p>
+              <div style="display:flex;gap:6px;margin-top:6px;">
+                ${s.status !== "approved" && canModerateSuggestions(u) ? `<button type="button" class="btn-sm btn-approve" onclick="accSuggestion('${escapeHtml(s.id)}')">ACC (+20 Poin)</button>` : ""}
+                ${isGhost ? `<button type="button" class="btn-sm btn-danger" onclick="ghostDeleteSuggestion('${escapeHtml(s.id)}')">Hapus</button>` : ""}
+              </div>
+            </div>
+          `;
+        })
+        .join("")
+    : `<p class="muted-sm">Belum ada kritik/saran masuk.</p>`;
 
   document.getElementById("speaker-pdf-list").innerHTML = state.speakerPdfs.length
     ? state.speakerPdfs
@@ -2034,11 +2252,14 @@ function renderRoleDashboard() {
   document.getElementById("registered-users-list").innerHTML = listedUsers
     .map((t) => {
       const lvlBadge = hasLevelField(t) ? `<span class="level-badge">Lv.${t.level || 1}</span>` : "";
+      const pClean = normalizePhone(t.phone);
+      const disc = pClean && state.flaggedPhones[pClean] ? `<div class="muted-sm">Catatan: ${escapeHtml(state.flaggedPhones[pClean].reason)}</div>` : "";
       return `
         <div class="user-row-card">
           <strong>${escapeHtml(t.name)}</strong> <span class="role-badge">${escapeHtml(t.divisi)}</span> ${lvlBadge}
-          <div class="muted-sm">${escapeHtml(t.phone || t.email)} • ${t.points || 0} Poin</div>
+          <div class="muted-sm">No. HP: ${escapeHtml(t.phone || "-")} • ${escapeHtml(t.email)} • ${t.points || 0} Poin</div>
           <div class="muted-sm">Status: ${t.blocked ? "Diblokir" : "Aktif"}</div>
+          ${disc}
           ${
             canManageUsers(u)
               ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
@@ -2092,32 +2313,58 @@ document.getElementById("humas-speaker-form").addEventListener("submit", async (
   alert("Biodata pemateri disimpan & PDF siap diunduh Divisi Acara.");
 });
 
+// 1 Nomor HP = 1 Akun (Kecuali Pernah Di-kick/Diblokir -> Bisa Diaktifkan Lagi Dengan Disclaimer)
 document.getElementById("pengurus-create-member-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!canManageUsers(state.currentUser)) return;
+
   const name = document.getElementById("pm-name").value.trim();
   const rawUn = document.getElementById("pm-username").value.trim().replace(/^@+/, "");
-  const contact = document.getElementById("pm-contact").value.trim();
+  const rawPhone = document.getElementById("pm-phone").value.trim();
+  const normPhone = normalizePhone(rawPhone);
+  const customEmail = document.getElementById("pm-email").value.trim();
   const pass = document.getElementById("pm-pass").value;
   const labelDivisi = document.getElementById("pm-label").value;
   const ig = document.getElementById("pm-ig").value.trim();
 
-  const isEmail = contact.includes("@");
-  const normEmail = isEmail ? contact.toLowerCase() : `${contact.replace(/\D/g, "")}@member.asysyura.id`;
+  if (!normPhone || normPhone.length < 8) {
+    alert("Masukkan nomor HP yang valid.");
+    return;
+  }
+
+  const existingWithPhone = state.users.find((x) => normalizePhone(x.phone) === normPhone);
+  if (existingWithPhone) {
+    alert(`Nomor ${normPhone} sudah terdaftar pada akun ${existingWithPhone.name}. 1 nomor hanya boleh 1 akun.`);
+    return;
+  }
+
+  const priorFlag = state.flaggedPhones[normPhone];
+  if (priorFlag) {
+    const okReadd = confirm(
+      `Disclaimer: Nomor ${normPhone} pernah di-kick/diblokir sebelumnya (${priorFlag.reason} pada ${priorFlag.date}). Tetap aktifkan ulang akun baru untuk nomor ini?`
+    );
+    if (!okReadd) return;
+  }
+
+  const normEmail = customEmail ? customEmail.toLowerCase() : `${normPhone}@member.asysyura.id`;
   const role = mapRoleFromDivision(labelDivisi);
   const isMember = role === "member";
+
+  const disclaimerBio = priorFlag
+    ? `Anggota ${labelDivisi} • Disclaimer: Nomor pernah di-kick/diblokir sebelumnya.`
+    : `Anggota ${labelDivisi}`;
 
   const newUser = {
     id: "usr-" + Date.now(),
     name,
     username: "@" + (rawUn || name.toLowerCase().replace(/\W+/g, "_")),
     email: normEmail,
-    phone: isEmail ? "" : contact,
+    phone: normPhone,
     passwordHash: await hashPassword(pass),
     role,
     divisi: labelDivisi,
-    ig: ig || "https://instagram.com",
-    bio: `Anggota ${labelDivisi}`,
+    ig: ig || OFFICIAL_IG_URL,
+    bio: disclaimerBio,
     avatar: defaultAvatar(name),
     points: isMember ? 50 : 100,
     levelProgress: 0,
@@ -2128,6 +2375,8 @@ document.getElementById("pengurus-create-member-form").addEventListener("submit"
     equippedTheme: "theme-emerald-gold",
     equippedChatTheme: "chat-theme-emerald",
     equippedIgBtn: "ig-btn-standard",
+    equippedPin: "",
+    equippedRare: "",
     notifications: [{ id: "n-" + Date.now(), text: `Akun diaktifkan (${labelDivisi}). Poin awal: ${isMember ? 50 : 100}.`, time: new Date().toLocaleString("id-ID") }],
     unreadNotifs: 1,
     blocked: false,
@@ -2143,7 +2392,7 @@ document.getElementById("pengurus-create-member-form").addEventListener("submit"
   if (isCloud && db) await setDoc(doc(db, "users", newUser.id), newUser);
   e.target.reset();
   renderAll();
-  alert(`Akun ${name} (${labelDivisi}) berhasil diaktifkan.`);
+  alert(`Akun ${name} (${normPhone}) berhasil diaktifkan.`);
 });
 
 window.changeUserLabel = async (uid) => {
@@ -2164,13 +2413,23 @@ window.kickOrBlockUser = async (uid, action) => {
   if (!canManageUsers(state.currentUser)) return;
   const t = state.users.find((x) => x.id === uid && x.role !== "ghost");
   if (!t) return;
+
+  const pClean = normalizePhone(t.phone);
   if (action === "kick") {
-    if (!confirm(`Hapus/kick akun ${t.name}?`)) return;
+    if (!confirm(`Kick/hapus akun ${t.name}? Nomor HP akan dicatat pernah di-kick.`)) return;
+    if (pClean) {
+      state.flaggedPhones[pClean] = { reason: "Pernah di-kick dari Asy-Syura", date: new Date().toLocaleString("id-ID") };
+      await persistFlaggedPhones();
+    }
     state.users = state.users.filter((x) => x.id !== uid);
     saveLocalState();
     if (isCloud && db) await deleteDoc(doc(db, "users", uid));
   } else {
     t.blocked = !t.blocked;
+    if (t.blocked && pClean) {
+      state.flaggedPhones[pClean] = { reason: "Pernah diblokir di Asy-Syura", date: new Date().toLocaleString("id-ID") };
+      await persistFlaggedPhones();
+    }
     await persistUser(t);
   }
   renderAll();
