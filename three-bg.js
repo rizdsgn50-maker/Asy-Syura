@@ -1,4 +1,5 @@
 const canvas = document.getElementById('bg-canvas');
+const ambientGlow = document.getElementById('ambient-glow');
 const scene = new THREE.Scene();
 
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
@@ -11,8 +12,8 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 const ornamentGroup = new THREE.Group();
 scene.add(ornamentGroup);
 
-const goldMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, wireframe: true, transparent: true, opacity: 0.2 });
-const emeraldMat = new THREE.MeshBasicMaterial({ color: 0x10b981, wireframe: true, transparent: true, opacity: 0.15 });
+const goldMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, wireframe: true, transparent: true, opacity: 0.22 });
+const emeraldMat = new THREE.MeshBasicMaterial({ color: 0x10b981, wireframe: true, transparent: true, opacity: 0.16 });
 
 const star1 = new THREE.Mesh(new THREE.OctahedronGeometry(5.2, 0), goldMat);
 const star2 = new THREE.Mesh(new THREE.OctahedronGeometry(5.2, 0), emeraldMat);
@@ -33,22 +34,24 @@ const pMesh = new THREE.Points(pGeo, new THREE.PointsMaterial({
   size: 0.12,
   color: 0xfde68a,
   transparent: true,
-  opacity: 0.6
+  opacity: 0.62
 }));
 scene.add(pMesh);
 
 let targetX = 0, targetY = 0, scrollY = 0;
 
-window.addEventListener('mousemove', (e) => {
-  targetX = (e.clientX / window.innerWidth - 0.5) * 1.4;
-  targetY = (e.clientY / window.innerHeight - 0.5) * 1.4;
-});
-
-window.addEventListener('touchmove', (e) => {
-  if (e.touches.length > 0) {
-    targetX = (e.touches[0].clientX / window.innerWidth - 0.5) * 1.4;
-    targetY = (e.touches[0].clientY / window.innerHeight - 0.5) * 1.4;
+function updatePointer(x, y) {
+  targetX = (x / window.innerWidth - 0.5) * 1.4;
+  targetY = (y / window.innerHeight - 0.5) * 1.4;
+  if (ambientGlow) {
+    ambientGlow.style.left = `${x}px`;
+    ambientGlow.style.top = `${y}px`;
   }
+}
+
+window.addEventListener('mousemove', (e) => updatePointer(e.clientX, e.clientY));
+window.addEventListener('touchmove', (e) => {
+  if (e.touches.length > 0) updatePointer(e.touches[0].clientX, e.touches[0].clientY);
 }, { passive: true });
 
 window.addEventListener('scroll', () => { scrollY = window.scrollY; }, { passive: true });
