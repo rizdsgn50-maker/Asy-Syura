@@ -10,15 +10,15 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // =========================================================================
-// KONFIGURASI OPSIONAL: FIREBASE & GATEWAY OTP
+// KONFIGURASI OPSIONAL: FIREBASE & GATEWAY KODE KONFIRMASI (EMAIL / WA)
 // =========================================================================
 const firebaseConfig = {
-  apiKey: "ISI_API_KEY_KAMU",
-  authDomain: "ISI_PROJECT_ID.firebaseapp.com",
-  projectId: "ISI_PROJECT_ID",
-  storageBucket: "ISI_PROJECT_ID.appspot.com",
-  messagingSenderId: "ISI_SENDER_ID",
-  appId: "ISI_APP_ID"
+  apiKey: "AIzaSyDYEQQ5tR4d9080XQVtMlTGMgR4WWG7JUs",
+  authDomain: "asy-syura.firebaseapp.com",
+  projectId: "asy-syura",
+  storageBucket: "asy-syura.firebasestorage.app",
+  messagingSenderId: "1082266310134",
+  appId: "1:1082266310134:web:2baf022960651f65cae3d7"
 };
 
 const OTP_GATEWAY_CONFIG = {
@@ -39,12 +39,8 @@ if (isCloud) {
 lucide.createIcons();
 
 // =========================================================================
-// KONSTANTA AKUN MERAH (rizdsgn50@gmail.com / AyuVina43) & KEAMANAN
+// KEAMANAN: SANITASI HTML & HASH PASSWORD (SHA-256 + SALT)
 // =========================================================================
-const SUPREME_RED_EMAIL = "rizdsgn50@gmail.com";
-const SUPREME_RED_PASS = "AyuVina43";
-const ENCRYPT_SECRET = "AsySyuraSecureVault2026";
-
 function escapeHtml(str = "") {
   return String(str)
     .replace(/&/g, "&amp;")
@@ -55,12 +51,12 @@ function escapeHtml(str = "") {
 }
 
 function isSafeUrl(url = "") {
-  const t = String(url).trim();
-  return t.startsWith("https://") || t.startsWith("http://");
+  const trimmed = String(url).trim();
+  return trimmed.startsWith("https://") || trimmed.startsWith("http://");
 }
 
-async function hashPassword(plain, salt = "AsySyuraSalt2026") {
-  const payload = `${salt}:${plain}`;
+async function hashPassword(plainPassword, salt = "AsySyuraSalt2026") {
+  const payload = `${salt}:${plainPassword}`;
   if (window.crypto && window.crypto.subtle) {
     const buf = new TextEncoder().encode(payload);
     const hashBuf = await window.crypto.subtle.digest("SHA-256", buf);
@@ -69,198 +65,65 @@ async function hashPassword(plain, salt = "AsySyuraSalt2026") {
   return "legacy:" + btoa(unescape(encodeURIComponent(payload)));
 }
 
-function verifyPasswordHash(plain, stored) {
-  if (!stored) return false;
-  return hashPassword(plain).then((h) => h === stored);
-}
-
-// Enkripsi & Dekripsi bukti screenshot absensi
-function encryptPayload(plainText) {
-  const keyBytes = new TextEncoder().encode(ENCRYPT_SECRET);
-  const dataBytes = new TextEncoder().encode(plainText);
-  const out = new Uint8Array(dataBytes.length);
-  for (let i = 0; i < dataBytes.length; i++) {
-    out[i] = dataBytes[i] ^ keyBytes[i % keyBytes.length];
-  }
-  let bin = "";
-  for (let i = 0; i < out.length; i++) bin += String.fromCharCode(out[i]);
-  return "ENCv1:" + btoa(bin);
-}
-
-function decryptPayload(cipherText) {
-  if (!cipherText || !cipherText.startsWith("ENCv1:")) return cipherText || "";
-  const bin = atob(cipherText.slice(6));
-  const dataBytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) dataBytes[i] = bin.charCodeAt(i);
-  const keyBytes = new TextEncoder().encode(ENCRYPT_SECRET);
-  const out = new Uint8Array(dataBytes.length);
-  for (let i = 0; i < dataBytes.length; i++) {
-    out[i] = dataBytes[i] ^ keyBytes[i % keyBytes.length];
-  }
-  return new TextDecoder().decode(out);
+function verifyPasswordHash(plainPassword, storedHash) {
+  if (!storedHash) return false;
+  return hashPassword(plainPassword).then((computed) => computed === storedHash || storedHash === `btoa:${btoa(plainPassword)}`);
 }
 
 // =========================================================================
-// ATURAN JADWAL ABSENSI: HANYA HARI SABTU PUKUL 20.00 WIB
+// DATA AWAL & AKUN ADMIN DEFAULT (rizdsgn50@gmail.com / AyuVina43)
 // =========================================================================
-function getWibNowInfo() {
-  const now = new Date();
-  const wibFormatter = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Jakarta",
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false
-  });
-  const parts = wibFormatter.formatToParts(now);
-  const weekday = parts.find((p) => p.type === "weekday")?.value || "";
-  const hour = Number(parts.find((p) => p.type === "hour")?.value || 0);
-  const minute = Number(parts.find((p) => p.type === "minute")?.value || 0);
-  const isSaturday20Wib = weekday === "Sat" && hour === 20;
-  return {
-    isSaturday20Wib,
-    label: `Waktu WIB saat ini: ${weekday}, ${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")} WIB • Absen buka tiap Sabtu 20:00–20:59 WIB`
-  };
-}
+const ADMIN_DEFAULT_EMAIL = "rizdsgn50@gmail.com";
+const ADMIN_DEFAULT_PASS = "AyuVina43";
 
-// =========================================================================
-// DATA AWAL & SINKRONISASI AKUN MERAH (DI ATAS CEO/FOUNDER)
-// =========================================================================
 const defaultAvatar = (name, bg = "065f46") =>
   `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name)}&backgroundColor=${bg}&textColor=ffffff`;
 
-async function buildSupremeRedAccount() {
+async function buildDefaultAdmin() {
   return {
-    id: "usr-red-rizky",
-    name: "Admin Utama (Divisi Editing)",
-    email: SUPREME_RED_EMAIL,
+    id: "usr-admin-rizky",
+    name: "Admin Asy-Syura",
+    email: ADMIN_DEFAULT_EMAIL,
     phone: "",
-    passwordHash: await hashPassword(SUPREME_RED_PASS),
-    role: "supreme_red",
-    divisi: "Divisi Editing",
-    isRedSupreme: true,
+    passwordHash: await hashPassword(ADMIN_DEFAULT_PASS),
+    role: "admin",
+    divisi: "Admin",
     ig: "https://instagram.com",
-    bio: "Akun Divisi Editing berlabel merah di atas level CEO/Founder.",
-    avatar: defaultAvatar("Red Admin", "dc2626"),
-    level: 99,
-    approvedSaturdays: 0,
-    blocked: false,
+    bio: "Pengelola utama Pondok Pesantren Online Asy-Syura.",
+    avatar: defaultAvatar("Admin Asy-Syura", "b45309"),
     failedAttempts: 0,
     locked: false,
     unlockRequested: false,
-    allowDirectReset: false,
-    profileChangeTimestamps: []
+    allowDirectReset: false
   };
-}
-
-async function buildInitialStaff() {
-  return [
-    await buildSupremeRedAccount(),
-    {
-      id: "usr-ceo-1",
-      name: "CEO / Founder Asy-Syura",
-      email: "ceo@asysyura.id",
-      phone: "",
-      passwordHash: await hashPassword("CeoSyura123"),
-      role: "ceo",
-      divisi: "CEO/Founder",
-      isRedSupreme: false,
-      ig: "https://instagram.com",
-      bio: "Pendiri & pimpinan utama Pondok Pesantren Online Asy-Syura.",
-      avatar: defaultAvatar("CEO Asy-Syura", "b45309"),
-      level: 10,
-      approvedSaturdays: 0,
-      blocked: false,
-      failedAttempts: 0,
-      locked: false,
-      unlockRequested: false,
-      allowDirectReset: false,
-      profileChangeTimestamps: []
-    },
-    {
-      id: "usr-pengurus-1",
-      name: "Pengurus Asy-Syura",
-      email: "pengurus@asysyura.id",
-      phone: "",
-      passwordHash: await hashPassword("Pengurus123"),
-      role: "pengurus",
-      divisi: "Pengurus",
-      isRedSupreme: false,
-      ig: "https://instagram.com",
-      bio: "Mengelola administrasi member, label, level, dan persetujuan izin.",
-      avatar: defaultAvatar("Pengurus", "047857"),
-      level: 5,
-      approvedSaturdays: 0,
-      blocked: false,
-      failedAttempts: 0,
-      locked: false,
-      unlockRequested: false,
-      allowDirectReset: false,
-      profileChangeTimestamps: []
-    },
-    {
-      id: "usr-acara-1",
-      name: "Divisi Acara Asy-Syura",
-      email: "acara@asysyura.id",
-      phone: "",
-      passwordHash: await hashPassword("Acara123"),
-      role: "divisi_acara",
-      divisi: "Divisi Acara",
-      isRedSupreme: false,
-      ig: "https://instagram.com",
-      bio: "Menyiapkan susunan acara, notulen PDF, dan pengumuman kajian.",
-      avatar: defaultAvatar("Divisi Acara", "0f766e"),
-      level: 3,
-      approvedSaturdays: 0,
-      blocked: false,
-      failedAttempts: 0,
-      locked: false,
-      unlockRequested: false,
-      allowDirectReset: false,
-      profileChangeTimestamps: []
-    },
-    {
-      id: "usr-humas-1",
-      name: "Divisi Humas Asy-Syura",
-      email: "humas@asysyura.id",
-      phone: "",
-      passwordHash: await hashPassword("Humas123"),
-      role: "divisi_humas",
-      divisi: "Divisi Humas",
-      isRedSupreme: false,
-      ig: "https://instagram.com",
-      bio: "Menginput biodata pemateri, konsep/tema acara, dan verifikasi absensi.",
-      avatar: defaultAvatar("Divisi Humas", "1d4ed8"),
-      level: 3,
-      approvedSaturdays: 0,
-      blocked: false,
-      failedAttempts: 0,
-      locked: false,
-      unlockRequested: false,
-      allowDirectReset: false,
-      profileChangeTimestamps: []
-    }
-  ];
 }
 
 const initialAgendas = [
   {
     id: "ag-1",
-    title: "Kajian Rutinan Sabtu Malam Asy-Syura",
-    time: "Sabtu, 20.00 WIB",
-    speaker: "Asatidz Asy-Syura",
-    announcement: "Kajian rutinan Sabtu 20.00 WIB. Absensi dibuka tepat pukul 20.00 WIB dengan bukti screenshot."
+    title: "Kajian Rutinan Kitab Nashaihul Ibad",
+    time: "Jumat, 19.30 WIB",
+    speaker: "Pengurus Asy-Syura",
+    announcement: "Kajian rutinan segera dilaksanakan. Silakan masuk ke akun member dan kirim bukti screenshot absensi."
   }
 ];
 
-const initialEventColumns = [
+const initialDocs = [
   {
-    id: "ev-col-1",
-    title: "Kajian Kitab Rutinan Asy-Syura",
-    date: "2026-12-12",
-    flyerImage: "",
-    docPosterImage: "",
-    notulenPdf: null
+    id: "doc-1",
+    type: "Kajian",
+    title: "Dokumentasi Kajian Umum Rutinan",
+    date: "2026-12-01",
+    desc: "Majelis kajian rutin membahas adab menuntut ilmu dan keikhlasan bermajelis.",
+    imageUrl: "https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    id: "doc-2",
+    type: "Musyawarah",
+    title: "Musyawarah Pengurus & Divisi Asy-Syura",
+    date: "2026-12-04",
+    desc: "Pembahasan jadwal kajian rutinan, pembagian divisi editing dan acara, serta program sedekah.",
+    imageUrl: "https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=800&q=80"
   }
 ];
 
@@ -280,78 +143,34 @@ let state = {
   currentUser: null,
   agendas: [],
   attendances: [],
-  eventColumns: [],
-  archives: [],
-  speakerPdfs: [],
+  docs: [],
   sedekah: { ...initialSedekah },
-  heroCover: "",
   unlockRequests: []
 };
 
-function mapRoleFromDivision(divisi = "") {
-  const d = divisi.toLowerCase();
-  if (d.includes("ceo") || d.includes("founder")) return "ceo";
-  if (d.includes("pengurus")) return "pengurus";
-  if (d.includes("acara")) return "divisi_acara";
-  if (d.includes("humas")) return "divisi_humas";
-  if (d.includes("editing")) return "divisi_editing";
-  return "member";
-}
-
-function canManageUsers(user) {
-  return user && ["supreme_red", "ceo", "pengurus"].includes(user.role);
-}
-
-function canApproveAttendance(user) {
-  return user && ["supreme_red", "ceo", "pengurus", "divisi_humas"].includes(user.role);
-}
-
-function canViewEncryptedProof(user, recordUserId) {
-  if (!user) return false;
-  return user.id === recordUserId || ["supreme_red", "ceo", "divisi_humas"].includes(user.role);
-}
-
-function canDeleteArchive(user) {
-  return user && ["supreme_red", "ceo", "pengurus"].includes(user.role);
-}
-
-function canEditEventColumns(user) {
-  return user && ["supreme_red", "ceo", "divisi_editing"].includes(user.role);
-}
-
-function canUploadNotulen(user) {
-  return user && ["supreme_red", "ceo", "divisi_acara"].includes(user.role);
-}
-
-async function ensureSupremeRedAndDefaults(usersList) {
-  const redAcc = await buildSupremeRedAccount();
-  const idx = usersList.findIndex((u) => u.email.toLowerCase() === SUPREME_RED_EMAIL.toLowerCase());
+async function ensureAdminIntegrity(usersList) {
+  const defaultAdmin = await buildDefaultAdmin();
+  const idx = usersList.findIndex((u) => u.email.toLowerCase() === ADMIN_DEFAULT_EMAIL.toLowerCase());
   if (idx === -1) {
-    usersList.unshift(redAcc);
+    usersList.unshift(defaultAdmin);
   } else {
-    usersList[idx].role = "supreme_red";
-    usersList[idx].isRedSupreme = true;
-    usersList[idx].divisi = "Divisi Editing";
-    usersList[idx].blocked = false;
-    usersList[idx].locked = false;
-    if (!usersList[idx].passwordHash) usersList[idx].passwordHash = redAcc.passwordHash;
+    usersList[idx].role = "admin";
+    if (!usersList[idx].passwordHash) {
+      usersList[idx].passwordHash = defaultAdmin.passwordHash;
+    }
   }
-  return usersList.map((u) => ({
-    level: 1,
-    approvedSaturdays: 0,
-    blocked: false,
-    profileChangeTimestamps: [],
-    ...u
-  }));
+  return usersList;
 }
 
 async function loadAllData() {
-  const defaults = await buildInitialStaff();
+  const defaultAdmin = await buildDefaultAdmin();
 
   if (isCloud && db) {
     const uSnap = await getDocs(collection(db, "users"));
-    let loaded = uSnap.empty ? defaults : uSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    state.users = await ensureSupremeRedAndDefaults(loaded);
+    let loadedUsers = uSnap.empty ? [defaultAdmin] : uSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    loadedUsers = await ensureAdminIntegrity(loadedUsers);
+    state.users = loadedUsers;
+    if (uSnap.empty) await setDoc(doc(db, "users", defaultAdmin.id), defaultAdmin);
 
     const aSnap = await getDocs(collection(db, "agendas"));
     state.agendas = aSnap.empty ? [...initialAgendas] : aSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -359,34 +178,26 @@ async function loadAllData() {
     const attSnap = await getDocs(collection(db, "attendances"));
     state.attendances = attSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
 
-    const evSnap = await getDocs(collection(db, "eventColumns"));
-    state.eventColumns = evSnap.empty ? [...initialEventColumns] : evSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-
-    const arSnap = await getDocs(collection(db, "archives"));
-    state.archives = arSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-
-    const spSnap = await getDocs(collection(db, "speakerPdfs"));
-    state.speakerPdfs = spSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const dSnap = await getDocs(collection(db, "docs"));
+    state.docs = dSnap.empty ? [...initialDocs] : dSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
 
     const reqSnap = await getDocs(collection(db, "unlockRequests"));
     state.unlockRequests = reqSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
   } else {
-    let localUsers = JSON.parse(localStorage.getItem("asy_users") || "null") || defaults;
-    state.users = await ensureSupremeRedAndDefaults(localUsers);
+    let localUsers = JSON.parse(localStorage.getItem("asy_users") || "null") || [defaultAdmin];
+    localUsers = await ensureAdminIntegrity(localUsers);
+    state.users = localUsers;
     state.agendas = JSON.parse(localStorage.getItem("asy_agendas") || "null") || [...initialAgendas];
     state.attendances = JSON.parse(localStorage.getItem("asy_attendances") || "[]");
-    state.eventColumns = JSON.parse(localStorage.getItem("asy_event_cols") || "null") || [...initialEventColumns];
-    state.archives = JSON.parse(localStorage.getItem("asy_archives") || "[]");
-    state.speakerPdfs = JSON.parse(localStorage.getItem("asy_speaker_pdfs") || "[]");
+    state.docs = JSON.parse(localStorage.getItem("asy_docs") || "null") || [...initialDocs];
     state.sedekah = JSON.parse(localStorage.getItem("asy_sedekah") || "null") || { ...initialSedekah };
-    state.heroCover = localStorage.getItem("asy_hero_cover") || "";
     state.unlockRequests = JSON.parse(localStorage.getItem("asy_unlock_reqs") || "[]");
     saveLocalState();
   }
 
-  const uid = sessionStorage.getItem("asy_session_uid");
-  if (uid) {
-    state.currentUser = state.users.find((u) => u.id === uid && !u.blocked) || null;
+  const sessionUserId = sessionStorage.getItem("asy_session_uid");
+  if (sessionUserId) {
+    state.currentUser = state.users.find((u) => u.id === sessionUserId) || null;
   }
 
   renderAll();
@@ -396,11 +207,8 @@ function saveLocalState() {
   localStorage.setItem("asy_users", JSON.stringify(state.users));
   localStorage.setItem("asy_agendas", JSON.stringify(state.agendas));
   localStorage.setItem("asy_attendances", JSON.stringify(state.attendances));
-  localStorage.setItem("asy_event_cols", JSON.stringify(state.eventColumns));
-  localStorage.setItem("asy_archives", JSON.stringify(state.archives));
-  localStorage.setItem("asy_speaker_pdfs", JSON.stringify(state.speakerPdfs));
+  localStorage.setItem("asy_docs", JSON.stringify(state.docs));
   localStorage.setItem("asy_sedekah", JSON.stringify(state.sedekah));
-  localStorage.setItem("asy_hero_cover", state.heroCover || "");
   localStorage.setItem("asy_unlock_reqs", JSON.stringify(state.unlockRequests));
 }
 
@@ -436,36 +244,20 @@ function compressImageFile(file, maxWidth = 800, quality = 0.72) {
   });
 }
 
-function readFileAsDataUrl(file) {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = (e) => resolve(e.target.result);
-    reader.readAsDataURL(file);
-  });
-}
-
 // =========================================================================
 // RENDER UI UTAMA
 // =========================================================================
 function renderAll() {
-  applyHeroCover();
   renderNavbarAuth();
   renderAnnouncementBanner();
   renderMembersGrid();
   renderAgendas();
   renderAttendances();
-  renderEventColumnsTable();
-  renderArchives();
+  renderGallery();
   renderSedekah();
-  renderRoleDashboard();
+  renderAdminDashboard();
   initRevealObserver();
   lucide.createIcons();
-}
-
-function applyHeroCover() {
-  const layer = document.getElementById("hero-cover-layer");
-  if (!layer) return;
-  layer.style.backgroundImage = state.heroCover ? `url("${state.heroCover}")` : "none";
 }
 
 function initRevealObserver() {
@@ -497,12 +289,11 @@ function renderNavbarAuth() {
   }
 
   const u = state.currentUser;
-  const isRed = u.role === "supreme_red";
-  const label = isRed ? "DIVISI EDITING (RED)" : u.divisi;
+  const roleLabel = u.role === "admin" ? "Admin" : u.divisi || "Member";
   area.innerHTML = `
-    <div class="user-chip ${isRed ? "red-chip" : ""}" id="open-profile-settings-chip" title="Pengaturan Akun">
+    <div class="user-chip" id="open-profile-settings-chip" title="Pengaturan Profil">
       <img src="${escapeHtml(u.avatar)}" alt="${escapeHtml(u.name)}" />
-      <span>${escapeHtml(u.name)} • Lv.${u.level || 1} (${escapeHtml(label)})</span>
+      <span>${escapeHtml(u.name)} (${escapeHtml(roleLabel)})</span>
     </div>
     <button class="btn-sm btn-reject" id="logout-btn">Keluar</button>
   `;
@@ -575,10 +366,14 @@ document.getElementById("send-otp-btn").addEventListener("click", async () => {
           service_id: OTP_GATEWAY_CONFIG.emailjsServiceId,
           template_id: OTP_GATEWAY_CONFIG.emailjsTemplateId,
           user_id: OTP_GATEWAY_CONFIG.emailjsPublicKey,
-          template_params: { to_email: contactInput, otp_code: generatedOtp }
+          template_params: {
+            to_email: contactInput,
+            otp_code: generatedOtp,
+            app_name: "Pondok Pesantren Online Asy-Syura"
+          }
         })
       });
-      otpStatusMsg.textContent = `Kode konfirmasi dikirim ke ${contactInput}.`;
+      otpStatusMsg.textContent = `Kode konfirmasi telah dikirim ke email ${contactInput}.`;
     } else if (!isEmail && OTP_GATEWAY_CONFIG.waWebhookUrl) {
       await fetch(OTP_GATEWAY_CONFIG.waWebhookUrl, {
         method: "POST",
@@ -588,85 +383,91 @@ document.getElementById("send-otp-btn").addEventListener("click", async () => {
         },
         body: JSON.stringify({
           target: contactInput,
-          message: `[Asy-Syura] Kode konfirmasi pendaftaran: ${generatedOtp} (berlaku 5 menit).`
+          message: `[Asy-Syura] Kode konfirmasi pendaftaran akun Anda: ${generatedOtp} (berlaku 5 menit).`
         })
       });
-      otpStatusMsg.textContent = `Kode konfirmasi dikirim ke ${contactInput}.`;
+      otpStatusMsg.textContent = `Kode konfirmasi telah dikirim ke nomor ${contactInput}.`;
     } else {
-      otpStatusMsg.innerHTML = `Kode konfirmasi untuk <strong>${escapeHtml(contactInput)}</strong>: <strong style="color:#fbbf24;">${generatedOtp}</strong>`;
+      otpStatusMsg.innerHTML = `Kode konfirmasi untuk <strong>${escapeHtml(contactInput)}</strong>: <strong style="color:#fbbf24;">${generatedOtp}</strong> (berlaku 5 menit).`;
     }
-  } catch {
-    otpStatusMsg.innerHTML = `Kode konfirmasi untuk <strong>${escapeHtml(contactInput)}</strong>: <strong style="color:#fbbf24;">${generatedOtp}</strong>`;
+  } catch (err) {
+    otpStatusMsg.innerHTML = `Gateway belum aktif, gunakan kode uji untuk <strong>${escapeHtml(contactInput)}</strong>: <strong style="color:#fbbf24;">${generatedOtp}</strong>`;
   }
 });
 
 registerForm.addEventListener("submit", async (e) => {
   e.preventDefault();
+
   const fullName = document.getElementById("reg-fullname").value.trim();
   const contact = document.getElementById("reg-contact").value.trim();
   const inputOtp = document.getElementById("reg-otp-code").value.trim();
   const password = document.getElementById("reg-password").value;
+  const divisi = document.getElementById("reg-divisi").value.trim() || "Member";
 
   if (!generatedOtp || Date.now() > otpExpiresAt) {
-    alert("Kode konfirmasi belum dikirim atau kedaluwarsa.");
+    alert("Kode konfirmasi belum dikirim atau sudah kedaluwarsa. Klik 'Kirim Kode' lagi.");
     return;
   }
+
   if (contact.toLowerCase() !== otpVerifiedContact) {
-    alert("Kontak berubah setelah kode dikirim.");
+    alert("Email atau nomor HP berubah setelah kode dikirim. Kirim ulang kode konfirmasi.");
     return;
   }
+
   if (inputOtp !== generatedOtp) {
-    alert("Kode konfirmasi salah.");
+    alert("Kode konfirmasi tidak sesuai.");
+    return;
+  }
+
+  if (password.length < 6) {
+    alert("Kata sandi minimal 6 karakter.");
     return;
   }
 
   const isEmail = contact.includes("@");
   const normalizedEmail = isEmail ? contact.toLowerCase() : `${contact.replace(/\D/g, "")}@member.asysyura.id`;
-  if (normalizedEmail === SUPREME_RED_EMAIL) {
-    alert("Email ini dicadangkan untuk akun khusus.");
+
+  const alreadyExists = state.users.some(
+    (u) => u.email.toLowerCase() === normalizedEmail || (u.phone && u.phone === contact)
+  );
+  if (alreadyExists) {
+    alert("Akun dengan email atau nomor HP tersebut sudah terdaftar.");
     return;
   }
 
-  if (state.users.some((u) => u.email.toLowerCase() === normalizedEmail || (u.phone && u.phone === contact))) {
-    alert("Akun sudah terdaftar.");
-    return;
-  }
-
-  const newUser = {
+  const newAccount = {
     id: "usr-" + Date.now(),
     name: fullName,
     email: normalizedEmail,
     phone: isEmail ? "" : contact,
     passwordHash: await hashPassword(password),
     role: "member",
-    divisi: "Member",
-    isRedSupreme: false,
+    divisi,
     ig: "https://instagram.com",
-    bio: "Anggota Pondok Pesantren Online Asy-Syura.",
+    bio: `Anggota Asy-Syura (${divisi})`,
     avatar: defaultAvatar(fullName),
-    level: 1,
-    approvedSaturdays: 0,
-    blocked: false,
     failedAttempts: 0,
     locked: false,
     unlockRequested: false,
-    allowDirectReset: false,
-    profileChangeTimestamps: []
+    allowDirectReset: false
   };
 
-  state.users.push(newUser);
+  state.users.push(newAccount);
   saveLocalState();
-  if (isCloud && db) await setDoc(doc(db, "users", newUser.id), newUser);
+  if (isCloud && db) await setDoc(doc(db, "users", newAccount.id), newAccount);
 
-  state.currentUser = newUser;
-  sessionStorage.setItem("asy_session_uid", newUser.id);
+  state.currentUser = newAccount;
+  sessionStorage.setItem("asy_session_uid", newAccount.id);
+
+  registerForm.reset();
+  generatedOtp = "";
   registerModal.classList.add("hidden");
   renderAll();
-  alert(`Akun ${fullName} berhasil dibuat!`);
+  alert(`Pendaftaran berhasil! Selamat datang, ${fullName}.`);
 });
 
 // =========================================================================
-// LOGIN, KUNCI OTOMATIS (>4x GAGAL), & RESET SANDI SETELAH ACC ADMIN
+// LOGIN, KUNCI OTOMATIS (>4x GAGAL), & KONFIRMASI RESET SANDI ADMIN
 // =========================================================================
 const authModal = document.getElementById("auth-modal");
 const loginForm = document.getElementById("login-form");
@@ -674,7 +475,7 @@ const directResetForm = document.getElementById("direct-reset-form");
 const loginAlert = document.getElementById("login-alert");
 const lockActionBox = document.getElementById("lock-action-box");
 
-let pendingLockedIdentifier = "";
+let pendingLockedUserIdentifier = "";
 let loginCooldownUntil = 0;
 
 function openAuthModal() {
@@ -682,7 +483,7 @@ function openAuthModal() {
   directResetForm.classList.add("hidden");
   loginAlert.classList.add("hidden");
   lockActionBox.classList.add("hidden");
-  pendingLockedIdentifier = "";
+  pendingLockedUserIdentifier = "";
   authModal.classList.remove("hidden");
 }
 
@@ -690,7 +491,7 @@ document.getElementById("close-auth-modal").addEventListener("click", () => {
   authModal.classList.add("hidden");
 });
 
-function findUser(identifier) {
+function findUserByIdentifier(identifier) {
   const clean = identifier.trim().toLowerCase();
   return state.users.find(
     (u) => u.email.toLowerCase() === clean || (u.phone && u.phone.toLowerCase() === clean)
@@ -699,23 +500,25 @@ function findUser(identifier) {
 
 loginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
+
   if (Date.now() < loginCooldownUntil) {
-    const s = Math.ceil((loginCooldownUntil - Date.now()) / 1000);
-    loginAlert.textContent = `Tunggu ${s} detik sebelum mencoba login lagi.`;
+    const sisaDetik = Math.ceil((loginCooldownUntil - Date.now()) / 1000);
+    loginAlert.textContent = `Terlalu banyak percobaan cepat. Tunggu ${sisaDetik} detik sebelum mencoba lagi.`;
     loginAlert.classList.remove("hidden");
     return;
   }
 
   const identifier = document.getElementById("login-identifier").value.trim();
   const password = document.getElementById("login-password").value;
+
   loginAlert.classList.add("hidden");
   lockActionBox.classList.add("hidden");
 
-  let user = findUser(identifier);
+  let user = findUserByIdentifier(identifier);
 
-  // Pemulihan otomatis akun merah bila kredensial cocok
-  if (!user && identifier.toLowerCase() === SUPREME_RED_EMAIL && password === SUPREME_RED_PASS) {
-    user = await buildSupremeRedAccount();
+  // Pemulihan otomatis akun admin utama jika kredensial default cocok
+  if (!user && identifier.toLowerCase() === ADMIN_DEFAULT_EMAIL && password === ADMIN_DEFAULT_PASS) {
+    user = await buildDefaultAdmin();
     state.users.unshift(user);
     saveLocalState();
   }
@@ -727,14 +530,8 @@ loginForm.addEventListener("submit", async (e) => {
     return;
   }
 
-  if (user.blocked) {
-    loginAlert.textContent = "Akun ini telah diblokir oleh pengelola.";
-    loginAlert.classList.remove("hidden");
-    return;
-  }
-
-  if (user.locked && user.role !== "supreme_red") {
-    pendingLockedIdentifier = identifier;
+  if (user.locked) {
+    pendingLockedUserIdentifier = identifier;
     if (user.allowDirectReset) {
       loginForm.classList.add("hidden");
       directResetForm.classList.remove("hidden");
@@ -747,25 +544,21 @@ loginForm.addEventListener("submit", async (e) => {
     return;
   }
 
-  const valid =
-    user.role === "supreme_red" && password === SUPREME_RED_PASS
-      ? true
-      : await verifyPasswordHash(password, user.passwordHash);
-
-  if (!valid) {
+  const isValidPass = await verifyPasswordHash(password, user.passwordHash);
+  if (!isValidPass) {
     loginCooldownUntil = Date.now() + 2000;
     user.failedAttempts = (user.failedAttempts || 0) + 1;
-    if (user.failedAttempts > 4 && user.role !== "supreme_red") {
+    if (user.failedAttempts > 4) {
       user.locked = true;
       user.allowDirectReset = false;
-      pendingLockedIdentifier = identifier;
+      pendingLockedUserIdentifier = identifier;
       await persistUser(user);
-      loginAlert.textContent = `Gagal login ${user.failedAttempts}x (lebih dari 4x). Akun terkunci otomatis; lupa sandi biasa dinonaktifkan.`;
+      loginAlert.textContent = `Gagal login ${user.failedAttempts} kali (lebih dari 4x). Akun terkunci otomatis dan tidak bisa dibuka lewat lupa sandi biasa.`;
       loginAlert.classList.remove("hidden");
       lockActionBox.classList.remove("hidden");
     } else {
       await persistUser(user);
-      loginAlert.textContent = `Email/nomor HP atau kata sandi salah. Gagal: ${user.failedAttempts}/4.`;
+      loginAlert.textContent = `Email/nomor HP atau kata sandi salah. Percobaan gagal: ${user.failedAttempts}/4.`;
       loginAlert.classList.remove("hidden");
     }
     return;
@@ -784,38 +577,46 @@ loginForm.addEventListener("submit", async (e) => {
 });
 
 document.getElementById("send-unlock-confirm-btn").addEventListener("click", async () => {
-  if (!pendingLockedIdentifier) return;
-  const user = findUser(pendingLockedIdentifier);
+  if (!pendingLockedUserIdentifier) return;
+  const user = findUserByIdentifier(pendingLockedUserIdentifier);
   if (!user) return;
 
   user.unlockRequested = true;
   await persistUser(user);
 
-  const acc = user.phone || user.email;
-  if (!state.unlockRequests.some((r) => (r.account || r.email) === acc && r.status === "pending")) {
-    const req = {
+  const accountLabel = user.phone || user.email;
+  const existingReq = state.unlockRequests.find(
+    (r) => (r.account || r.email).toLowerCase() === accountLabel.toLowerCase() && r.status === "pending"
+  );
+  if (!existingReq) {
+    const newReq = {
       id: "req-" + Date.now(),
       userId: user.id,
       name: user.name,
-      account: acc,
+      account: accountLabel,
       email: user.email,
       status: "pending",
       requestedAt: new Date().toLocaleString("id-ID")
     };
-    state.unlockRequests.unshift(req);
+    state.unlockRequests.unshift(newReq);
     saveLocalState();
-    if (isCloud && db) await setDoc(doc(db, "unlockRequests", req.id), req);
+    if (isCloud && db) await setDoc(doc(db, "unlockRequests", newReq.id), newReq);
   }
 
-  lockActionBox.innerHTML = `<p class="success-text">Konfirmasi terkirim ke Dashboard Admin. Silakan tunggu persetujuan.</p>`;
-  renderRoleDashboard();
+  lockActionBox.innerHTML = `<p class="success-text">Konfirmasi terkirim ke Dashboard Admin. Silakan tunggu persetujuan admin.</p>`;
+  renderAdminDashboard();
 });
 
 directResetForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const acc = document.getElementById("reset-target-account").value.trim();
+  const targetAccount = document.getElementById("reset-target-account").value.trim();
   const newPass = document.getElementById("new-password-input").value;
-  const user = findUser(acc);
+  if (newPass.length < 6) {
+    alert("Kata sandi baru minimal 6 karakter.");
+    return;
+  }
+
+  const user = findUserByIdentifier(targetAccount);
   if (!user || !user.allowDirectReset) return;
 
   user.passwordHash = await hashPassword(newPass);
@@ -828,61 +629,54 @@ directResetForm.addEventListener("submit", async (e) => {
   directResetForm.reset();
   authModal.classList.add("hidden");
   renderAll();
-  alert("Kata sandi baru disimpan! Silakan masuk kembali.");
+  alert("Kata sandi baru berhasil disimpan! Silakan masuk dengan kata sandi baru.");
 });
 
 // =========================================================================
-// STRUKTUR PENGURUS & ANGGOTA + MODAL PROFIL
+// STRUKTUR PENGURUS & ANGGOTA + PENCARIAN
 // =========================================================================
-let memberSearch = "";
+let memberSearchQuery = "";
 document.getElementById("member-search-input").addEventListener("input", (e) => {
-  memberSearch = e.target.value.trim().toLowerCase();
+  memberSearchQuery = e.target.value.trim().toLowerCase();
   renderMembersGrid();
 });
 
 function renderMembersGrid() {
   const grid = document.getElementById("members-grid");
-  const list = state.users.filter((u) => {
-    if (u.blocked) return false;
-    if (!memberSearch) return true;
-    return u.name.toLowerCase().includes(memberSearch) || (u.divisi || "").toLowerCase().includes(memberSearch);
+  const filtered = state.users.filter((u) => {
+    if (!memberSearchQuery) return true;
+    const label = u.role === "admin" ? "admin" : (u.divisi || "").toLowerCase();
+    return u.name.toLowerCase().includes(memberSearchQuery) || label.includes(memberSearchQuery);
   });
 
-  grid.innerHTML = list
-    .map((u) => {
-      const isRed = u.role === "supreme_red";
-      return `
-        <article class="member-card glass-card ${isRed ? "red-border" : ""}" onclick="openMemberDetail('${escapeHtml(u.id)}')">
-          <div class="avatar-ring ${isRed ? "red-ring" : ""}">
-            <img src="${escapeHtml(u.avatar)}" alt="${escapeHtml(u.name)}" />
-          </div>
-          <div>
-            <span class="role-badge ${isRed ? "red-badge" : ""}">${escapeHtml(isRed ? "DIVISI EDITING (RED)" : u.divisi)}</span>
-            <span class="level-badge">Lv.${u.level || 1}</span>
-          </div>
-          <h4>${escapeHtml(u.name)}</h4>
-          <p class="muted-sm">${escapeHtml(u.bio || "Anggota Asy-Syura")}</p>
-          <span class="tap-hint">Tap untuk perkenalan & Instagram →</span>
-        </article>
-      `;
-    })
+  grid.innerHTML = filtered
+    .map(
+      (u) => `
+      <article class="member-card glass-card" onclick="openMemberDetail('${escapeHtml(u.id)}')">
+        <div class="avatar-ring">
+          <img src="${escapeHtml(u.avatar)}" alt="${escapeHtml(u.name)}" />
+        </div>
+        <span class="role-badge">${escapeHtml(u.role === "admin" ? "Admin" : u.divisi)}</span>
+        <h4>${escapeHtml(u.name)}</h4>
+        <p class="muted-sm">${escapeHtml(u.bio || "Anggota Pondok Pesantren Online Asy-Syura")}</p>
+        <span class="tap-hint">Tap untuk perkenalan & Instagram →</span>
+      </article>
+    `
+    )
     .join("");
 }
 
-window.openMemberDetail = (uid) => {
-  const u = state.users.find((x) => x.id === uid);
+window.openMemberDetail = (userId) => {
+  const u = state.users.find((x) => x.id === userId);
   if (!u) return;
-  const isRed = u.role === "supreme_red";
   document.getElementById("detail-avatar").src = u.avatar;
-  document.getElementById("detail-badges").innerHTML = `
-    <span class="role-badge ${isRed ? "red-badge" : ""}">${escapeHtml(isRed ? "DIVISI EDITING (RED)" : u.divisi)}</span>
-    <span class="level-badge">Level ${u.level || 1}</span>
-  `;
+  document.getElementById("detail-divisi").textContent = u.role === "admin" ? "Admin" : u.divisi;
   document.getElementById("detail-name").textContent = u.name;
-  document.getElementById("detail-bio").textContent = u.bio || "";
+  document.getElementById("detail-bio").textContent = u.bio || "Anggota Asy-Syura.";
+  const igBtn = document.getElementById("detail-ig-link");
   const rawIg = (u.ig || "").trim();
   const cleanIg = isSafeUrl(rawIg) ? rawIg : `https://instagram.com/${rawIg.replace(/^@/, "")}`;
-  document.getElementById("detail-ig-link").href = isSafeUrl(cleanIg) ? cleanIg : "https://instagram.com";
+  igBtn.href = isSafeUrl(cleanIg) ? cleanIg : "https://instagram.com";
   document.getElementById("member-detail-modal").classList.remove("hidden");
 };
 
@@ -891,7 +685,7 @@ document.getElementById("close-member-detail").addEventListener("click", () => {
 });
 
 // =========================================================================
-// PENGATURAN PROFIL (BATAS 2x / MINGGU UNTUK MEMBER; BEBAS UNTUK LAINNYA)
+// PENGATURAN PROFIL MANDIRI
 // =========================================================================
 let tempProfilePhoto = "";
 
@@ -903,17 +697,6 @@ function openProfileModal() {
   document.getElementById("edit-profile-ig").value = u.ig || "";
   document.getElementById("edit-profile-bio").value = u.bio || "";
   document.getElementById("edit-profile-preview").src = u.avatar;
-
-  const quotaEl = document.getElementById("profile-quota-info");
-  if (u.role === "member") {
-    const oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-    const recentCount = (u.profileChangeTimestamps || []).filter((t) => t > oneWeekAgo).length;
-    quotaEl.textContent = `Batas ganti nama/foto Member: ${recentCount}/2 kali dalam 7 hari terakhir.`;
-  } else {
-    quotaEl.textContent = "Akun peran/divisi ini dapat mengganti nama dan foto profil tanpa batasan jumlah.";
-  }
-
-  document.getElementById("self-leave-area").classList.toggle("hidden", u.role !== "supreme_red");
   document.getElementById("profile-settings-modal").classList.remove("hidden");
 }
 
@@ -931,60 +714,33 @@ document.getElementById("edit-profile-photo").addEventListener("change", async (
 document.getElementById("profile-settings-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!state.currentUser) return;
-  const u = { ...state.currentUser };
-
-  if (u.role === "member") {
-    const oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-    const recent = (u.profileChangeTimestamps || []).filter((t) => t > oneWeekAgo);
-    if (recent.length >= 2) {
-      alert("Kuota ganti nama/foto untuk label Member maksimal 2 kali dalam 1 minggu.");
-      return;
-    }
-    recent.push(Date.now());
-    u.profileChangeTimestamps = recent;
-  }
-
-  u.name = document.getElementById("edit-profile-name").value.trim();
-  u.ig = document.getElementById("edit-profile-ig").value.trim();
-  u.bio = document.getElementById("edit-profile-bio").value.trim();
-  u.avatar = tempProfilePhoto || u.avatar;
-
-  await persistUser(u);
+  const updated = {
+    ...state.currentUser,
+    name: document.getElementById("edit-profile-name").value.trim(),
+    ig: document.getElementById("edit-profile-ig").value.trim(),
+    bio: document.getElementById("edit-profile-bio").value.trim(),
+    avatar: tempProfilePhoto || state.currentUser.avatar
+  };
+  await persistUser(updated);
   document.getElementById("profile-settings-modal").classList.add("hidden");
   renderAll();
   alert("Profil berhasil diperbarui!");
 });
 
-document.getElementById("self-delete-account-btn").addEventListener("click", async () => {
-  if (!state.currentUser || state.currentUser.role !== "supreme_red") return;
-  if (!confirm("Yakin ingin mengundurkan diri dan menghapus akun Anda sendiri?")) return;
-  state.users = state.users.filter((x) => x.id !== state.currentUser.id);
-  state.currentUser = null;
-  sessionStorage.removeItem("asy_session_uid");
-  saveLocalState();
-  document.getElementById("profile-settings-modal").classList.add("hidden");
-  renderAll();
-  alert("Akun telah dihapus.");
-});
-
 // =========================================================================
-// AGENDA, NOTIFIKASI GLOBAL, ARSIP & ABSENSI (SABTU 20.00 WIB + ENKRIPSI)
+// AGENDA RUTINAN & PERABSENSIAN
 // =========================================================================
 let tempAbsensiProof = "";
-let currentAttFilter = "all";
+let currentAttStatusFilter = "all";
 
 document.getElementById("attendance-status-filter").addEventListener("change", (e) => {
-  currentAttFilter = e.target.value;
+  currentAttStatusFilter = e.target.value;
   renderAttendances();
 });
 
 function renderAgendas() {
-  const canCreateAgenda =
-    state.currentUser && ["supreme_red", "ceo", "divisi_acara", "pengurus"].includes(state.currentUser.role);
-  document.getElementById("divisi-acara-add-agenda-btn").classList.toggle("hidden", !canCreateAgenda);
-
-  const wib = getWibNowInfo();
-  document.getElementById("absensi-window-status").textContent = wib.label;
+  const isAdmin = state.currentUser?.role === "admin";
+  document.getElementById("admin-add-agenda-btn").classList.toggle("hidden", !isAdmin);
 
   const list = document.getElementById("agenda-list");
   list.innerHTML = state.agendas
@@ -996,8 +752,8 @@ function renderAgendas() {
           <h4>${escapeHtml(ag.title)}</h4>
           <p class="muted-sm mt-1">${escapeHtml(ag.announcement)}</p>
         </div>
-        <button class="btn-primary" ${!wib.isSaturday20Wib ? "disabled" : ""} onclick="handleOpenAbsensi('${escapeHtml(ag.id)}', '${escapeHtml(ag.title).replace(/'/g, "\\'")}')">
-          <i data-lucide="camera"></i> ${wib.isSaturday20Wib ? "Absen Sekarang (Sabtu 20.00 WIB)" : "Absen Terkunci (Buka Sabtu 20.00 WIB)"}
+        <button class="btn-primary" onclick="handleOpenAbsensi('${escapeHtml(ag.id)}', '${escapeHtml(ag.title).replace(/'/g, "\\'")}')">
+          <i data-lucide="camera"></i> Absen & Lampirkan Bukti
         </button>
       </div>
     `
@@ -1005,7 +761,7 @@ function renderAgendas() {
     .join("");
 }
 
-document.getElementById("divisi-acara-add-agenda-btn").addEventListener("click", () => {
+document.getElementById("admin-add-agenda-btn").addEventListener("click", () => {
   document.getElementById("agenda-modal").classList.remove("hidden");
 });
 
@@ -1015,47 +771,30 @@ document.getElementById("close-agenda-modal").addEventListener("click", () => {
 
 document.getElementById("agenda-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (!state.currentUser || !["supreme_red", "ceo", "divisi_acara", "pengurus"].includes(state.currentUser.role)) return;
+  if (state.currentUser?.role !== "admin") return;
 
-  const title = document.getElementById("agenda-title").value.trim();
-  const time = document.getElementById("agenda-time").value.trim();
-  const speaker = document.getElementById("agenda-speaker").value.trim();
-  const announcement = document.getElementById("agenda-announcement").value.trim();
+  const newAg = {
+    id: "ag-" + Date.now(),
+    title: document.getElementById("agenda-title").value.trim(),
+    time: document.getElementById("agenda-time").value.trim(),
+    speaker: document.getElementById("agenda-speaker").value.trim(),
+    announcement: document.getElementById("agenda-announcement").value.trim()
+  };
 
-  const ag = { id: "ag-" + Date.now(), title, time, speaker, announcement };
-  state.agendas.push(ag);
-
-  // Otomatis masuk ke Arsip Kegiatan
-  state.archives.unshift({
-    id: "arch-" + Date.now(),
-    title,
-    time,
-    speaker,
-    note: announcement,
-    createdAt: new Date().toLocaleString("id-ID")
-  });
-
+  state.agendas.push(newAg);
   saveLocalState();
-  if (isCloud && db) {
-    await setDoc(doc(db, "agendas", ag.id), ag);
-    await setDoc(doc(db, "archives", state.archives[0].id), state.archives[0]);
-  }
+  if (isCloud && db) await setDoc(doc(db, "agendas", newAg.id), newAg);
 
   e.target.reset();
   document.getElementById("agenda-modal").classList.add("hidden");
   renderAll();
-  alert("Acara & pengumuman dipublikasikan ke semua akun serta dicatat ke Arsip!");
+  alert("Agenda kajian rutinan diterbitkan & notifikasi tampil di akun terdaftar!");
 });
 
 window.handleOpenAbsensi = (agendaId, agendaTitle) => {
   if (!state.currentUser) {
-    alert("Silakan login terlebih dahulu ke akun Anda.");
+    alert("Silakan login terlebih dahulu ke akun member untuk melakukan perabsensian.");
     openAuthModal();
-    return;
-  }
-  const wib = getWibNowInfo();
-  if (!wib.isSaturday20Wib) {
-    alert("Absensi hanya dapat dibuka pada hari Sabtu pukul 20.00 WIB.");
     return;
   }
   tempAbsensiProof = "";
@@ -1081,7 +820,7 @@ document.getElementById("absensi-form").addEventListener("submit", async (e) => 
   e.preventDefault();
   if (!state.currentUser) return;
   if (!tempAbsensiProof) {
-    alert("Wajib melampirkan bukti screenshot.");
+    alert("Wajib melampirkan bukti screenshot mengikuti kajian.");
     return;
   }
 
@@ -1093,7 +832,7 @@ document.getElementById("absensi-form").addEventListener("submit", async (e) => 
     userName: state.currentUser.name,
     divisi: state.currentUser.divisi,
     note: document.getElementById("absensi-note").value.trim(),
-    encryptedProof: encryptPayload(tempAbsensiProof),
+    proofImage: tempAbsensiProof,
     status: "pending",
     submittedAt: new Date().toLocaleString("id-ID")
   };
@@ -1106,49 +845,54 @@ document.getElementById("absensi-form").addEventListener("submit", async (e) => 
   tempAbsensiProof = "";
   document.getElementById("absensi-modal").classList.add("hidden");
   renderAttendances();
-  alert("Bukti absensi terenkripsi terkirim! Menunggu ACC.");
+  alert("Bukti absensi terkirim! Menunggu persetujuan admin.");
 });
 
 function renderAttendances() {
   const container = document.getElementById("attendance-list");
-  const canAcc = canApproveAttendance(state.currentUser);
+  const isAdmin = state.currentUser?.role === "admin";
+  document.getElementById("attendance-hint").textContent = isAdmin
+    ? "Mode Admin: Setujui atau tolak bukti screenshot absensi member."
+    : "Status absensi akan diverifikasi oleh admin.";
 
   const filtered =
-    currentAttFilter === "all"
+    currentAttStatusFilter === "all"
       ? state.attendances
-      : state.attendances.filter((a) => a.status === currentAttFilter);
+      : state.attendances.filter((a) => a.status === currentAttStatusFilter);
 
   if (filtered.length === 0) {
-    container.innerHTML = `<p class="muted-sm">Belum ada data absensi.</p>`;
+    container.innerHTML = `<p class="muted-sm">Belum ada data absensi untuk filter ini.</p>`;
     return;
   }
 
   container.innerHTML = filtered
     .map((a) => {
-      const canSeeImage = canViewEncryptedProof(state.currentUser, a.userId);
-      const plainImg = canSeeImage ? decryptPayload(a.encryptedProof) : "";
       const badgeClass =
-        a.status === "approved" ? "status-approved" : a.status === "rejected" ? "status-rejected" : "status-pending";
-      const statusLabel =
-        a.status === "approved" ? "Di-ACC" : a.status === "rejected" ? "Ditolak" : "Menunggu ACC";
+        a.status === "approved"
+          ? "status-approved"
+          : a.status === "rejected"
+          ? "status-rejected"
+          : "status-pending";
+      const labelStatus =
+        a.status === "approved"
+          ? "Disetujui Admin"
+          : a.status === "rejected"
+          ? "Ditolak"
+          : "Menunggu Persetujuan";
 
       return `
         <div class="att-item">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
             <strong>${escapeHtml(a.userName)}</strong>
-            <span class="status-pill ${badgeClass}">${statusLabel}</span>
+            <span class="status-pill ${badgeClass}">${labelStatus}</span>
           </div>
           <small class="muted-sm">${escapeHtml(a.agendaTitle)} • ${escapeHtml(a.submittedAt)}</small>
-          ${
-            canSeeImage
-              ? `<img src="${escapeHtml(plainImg)}" alt="Bukti Terenkripsi" class="att-proof-img" onclick="openLightboxImg('${escapeHtml(plainImg)}', '${escapeHtml(a.userName)}')" />`
-              : `<div class="encrypted-lock-box">Terenkripsi • Hanya terlihat oleh pemilik akun & Divisi Humas</div>`
-          }
+          <img src="${escapeHtml(a.proofImage)}" alt="Bukti Screenshot" class="att-proof-img" onclick="openLightboxImg('${escapeHtml(a.proofImage)}', '${escapeHtml(a.userName)} - ${escapeHtml(a.agendaTitle)}')" />
           <p class="muted-sm">${escapeHtml(a.note || "-")}</p>
           ${
-            canAcc && a.status === "pending"
+            isAdmin && a.status === "pending"
               ? `<div style="display:flex;gap:8px;margin-top:8px;">
-                  <button class="btn-sm btn-approve" onclick="decideAttendance('${escapeHtml(a.id)}', 'approved')">ACC</button>
+                  <button class="btn-sm btn-approve" onclick="decideAttendance('${escapeHtml(a.id)}', 'approved')">Setujui</button>
                   <button class="btn-sm btn-reject" onclick="decideAttendance('${escapeHtml(a.id)}', 'rejected')">Tolak</button>
                 </div>`
               : ""
@@ -1160,247 +904,135 @@ function renderAttendances() {
 }
 
 window.decideAttendance = async (attId, decision) => {
-  if (!canApproveAttendance(state.currentUser)) return;
+  if (state.currentUser?.role !== "admin") return;
   const rec = state.attendances.find((x) => x.id === attId);
   if (!rec) return;
   rec.status = decision;
-
-  // Reward kenaikan level: setiap 4 kali absen Sabtu 20.00 WIB yang di-ACC (1 bulan) naik 1 level
-  if (decision === "approved") {
-    const member = state.users.find((u) => u.id === rec.userId);
-    if (member && member.role !== "supreme_red") {
-      member.approvedSaturdays = (member.approvedSaturdays || 0) + 1;
-      if (member.approvedSaturdays % 4 === 0) {
-        member.level = (member.level || 1) + 1;
-      }
-      await persistUser(member);
-    }
-  }
-
   saveLocalState();
   if (isCloud && db) await updateDoc(doc(db, "attendances", attId), { status: decision });
-  renderAll();
+  renderAttendances();
 };
 
 // =========================================================================
-// TABEL 1 KOLOM ACARA (EDITING FLYER & DOKUMENTASI + NOTULEN PDF) & ARSIP
+// DOKUMENTASI KAJIAN, MUSYAWARAH & PENGUMUMAN (KHUSUS ADMIN UPLOAD)
 // =========================================================================
-let tempMediaPayload = "";
-let tempMediaName = "";
+let currentDocFilter = "all";
+let tempDocImage = "";
 
-function renderEventColumnsTable() {
-  const canEdit = canEditEventColumns(state.currentUser);
-  const canNotulen = canUploadNotulen(state.currentUser);
-  document.getElementById("editing-add-event-btn").classList.toggle("hidden", !canEdit);
+function renderGallery() {
+  const isAdmin = state.currentUser?.role === "admin";
+  document.getElementById("admin-upload-doc-btn").classList.toggle("hidden", !isAdmin);
 
-  const tbody = document.getElementById("event-columns-tbody");
-  tbody.innerHTML = state.eventColumns
-    .map((ev) => {
-      return `
-        <tr>
-          <td>
-            <strong>${escapeHtml(ev.title)}</strong>
-            <div class="muted-sm">${escapeHtml(ev.date)}</div>
-          </td>
-          <td>
-            ${
-              ev.flyerImage
-                ? `<img src="${escapeHtml(ev.flyerImage)}" alt="Flyer" class="slot-thumb" onclick="openLightboxImg('${escapeHtml(ev.flyerImage)}', 'Flyer - ${escapeHtml(ev.title)}')" />`
-                : `<span class="muted-sm">Belum ada flyer</span><br/>`
-            }
-            ${
-              canEdit
-                ? `<button class="btn-sm btn-outline-gold mt-1" onclick="openMediaUpload('${escapeHtml(ev.id)}', 'flyer')">Upload Flyer</button>`
-                : ""
-            }
-          </td>
-          <td>
-            ${
-              ev.docPosterImage
-                ? `<img src="${escapeHtml(ev.docPosterImage)}" alt="Dokumentasi" class="slot-thumb" onclick="openLightboxImg('${escapeHtml(ev.docPosterImage)}', 'Dokumentasi - ${escapeHtml(ev.title)}')" />`
-                : `<span class="muted-sm">Belum ada poster dokumentasi</span><br/>`
-            }
-            ${
-              canEdit
-                ? `<button class="btn-sm btn-outline-gold mt-1" onclick="openMediaUpload('${escapeHtml(ev.id)}', 'docPoster')">Upload Poster Dokumentasi</button>`
-                : ""
-            }
-          </td>
-          <td>
-            ${
-              ev.notulenPdf
-                ? `<a href="${escapeHtml(ev.notulenPdf.dataUrl)}" download="${escapeHtml(ev.notulenPdf.name)}" class="btn-sm btn-approve">Unduh ${escapeHtml(ev.notulenPdf.name)}</a><br/>`
-                : `<span class="muted-sm">Belum ada notulen</span><br/>`
-            }
-            ${
-              canNotulen
-                ? `<button class="btn-sm btn-outline-gold mt-1" onclick="openMediaUpload('${escapeHtml(ev.id)}', 'notulen')">Upload PDF Notulen</button>`
-                : ""
-            }
-          </td>
-        </tr>
-      `;
-    })
-    .join("");
-}
+  const filtered =
+    currentDocFilter === "all" ? state.docs : state.docs.filter((d) => d.type === currentDocFilter);
 
-document.getElementById("editing-add-event-btn").addEventListener("click", () => {
-  if (!canEditEventColumns(state.currentUser)) return;
-  document.getElementById("new-event-column-modal").classList.remove("hidden");
-});
-
-document.getElementById("close-new-event-column").addEventListener("click", () => {
-  document.getElementById("new-event-column-modal").classList.add("hidden");
-});
-
-document.getElementById("new-event-column-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!canEditEventColumns(state.currentUser)) return;
-  const title = document.getElementById("col-event-title").value.trim();
-  const date = document.getElementById("col-event-date").value;
-
-  const colItem = {
-    id: "ev-" + Date.now(),
-    title,
-    date,
-    flyerImage: "",
-    docPosterImage: "",
-    notulenPdf: null
-  };
-  state.eventColumns.unshift(colItem);
-
-  state.archives.unshift({
-    id: "arch-" + Date.now(),
-    title,
-    time: date,
-    speaker: "Kolom Acara",
-    note: "Acara ditambahkan ke tabel kolom acara.",
-    createdAt: new Date().toLocaleString("id-ID")
-  });
-
-  saveLocalState();
-  if (isCloud && db) await setDoc(doc(db, "eventColumns", colItem.id), colItem);
-  e.target.reset();
-  document.getElementById("new-event-column-modal").classList.add("hidden");
-  renderAll();
-});
-
-window.openMediaUpload = (eventId, slot) => {
-  tempMediaPayload = "";
-  tempMediaName = "";
-  document.getElementById("media-target-event-id").value = eventId;
-  document.getElementById("media-target-slot").value = slot;
-  document.getElementById("media-img-preview-box").classList.add("hidden");
-
-  const input = document.getElementById("media-file-input");
-  const label = document.getElementById("media-file-label");
-  const title = document.getElementById("media-modal-title");
-
-  if (slot === "notulen") {
-    title.textContent = "Upload Notulen Acara (PDF / Dokumen)";
-    label.textContent = "Pilih File PDF / Dokumen";
-    input.accept = ".pdf,.doc,.docx,application/pdf";
-  } else {
-    title.textContent = slot === "flyer" ? "Upload Flyer / Poster Acara" : "Upload Poster Dokumentasi Acara";
-    label.textContent = "Pilih Gambar";
-    input.accept = "image/*";
-  }
-  document.getElementById("media-upload-modal").classList.remove("hidden");
-};
-
-document.getElementById("close-media-upload").addEventListener("click", () => {
-  document.getElementById("media-upload-modal").classList.add("hidden");
-});
-
-document.getElementById("media-file-input").addEventListener("change", async (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  tempMediaName = file.name;
-  const slot = document.getElementById("media-target-slot").value;
-  if (slot === "notulen") {
-    tempMediaPayload = await readFileAsDataUrl(file);
-  } else {
-    tempMediaPayload = await compressImageFile(file, 850, 0.75);
-    document.getElementById("media-img-preview").src = tempMediaPayload;
-    document.getElementById("media-img-preview-box").classList.remove("hidden");
-  }
-});
-
-document.getElementById("media-upload-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const evId = document.getElementById("media-target-event-id").value;
-  const slot = document.getElementById("media-target-slot").value;
-  const ev = state.eventColumns.find((x) => x.id === evId);
-  if (!ev || !tempMediaPayload) return;
-
-  if (slot === "flyer" && canEditEventColumns(state.currentUser)) {
-    ev.flyerImage = tempMediaPayload;
-  } else if (slot === "docPoster" && canEditEventColumns(state.currentUser)) {
-    ev.docPosterImage = tempMediaPayload;
-  } else if (slot === "notulen" && canUploadNotulen(state.currentUser)) {
-    ev.notulenPdf = { name: tempMediaName || "notulen.pdf", dataUrl: tempMediaPayload };
-  } else {
-    alert("Akses tidak diizinkan untuk slot ini.");
-    return;
-  }
-
-  saveLocalState();
-  if (isCloud && db) await setDoc(doc(db, "eventColumns", ev.id), ev);
-  document.getElementById("media-upload-modal").classList.add("hidden");
-  renderEventColumnsTable();
-});
-
-function renderArchives() {
-  const wrap = document.getElementById("archive-list");
-  const canDel = canDeleteArchive(state.currentUser);
-  if (state.archives.length === 0) {
-    wrap.innerHTML = `<p class="muted-sm">Belum ada arsip kegiatan.</p>`;
-    return;
-  }
-  wrap.innerHTML = state.archives
+  const container = document.getElementById("gallery-container");
+  container.innerHTML = filtered
     .map(
-      (ar) => `
-      <div class="archive-item">
-        <strong>${escapeHtml(ar.title)}</strong>
-        <div class="agenda-meta">${escapeHtml(ar.time)} • ${escapeHtml(ar.speaker)}</div>
-        <p class="muted-sm mt-1">${escapeHtml(ar.note)}</p>
-        ${
-          canDel
-            ? `<button class="btn-sm btn-danger mt-1" onclick="deleteArchiveItem('${escapeHtml(ar.id)}')">Hapus Arsip</button>`
-            : `<small class="muted-sm" style="display:block;margin-top:6px;">Hanya baca (Hapus: Pengurus & CEO)</small>`
-        }
-      </div>
+      (d) => `
+      <article class="doc-card glass-card">
+        <div class="doc-thumb" onclick="openLightboxImg('${escapeHtml(d.imageUrl)}', '${escapeHtml(d.title).replace(/'/g, "\\'")}')">
+          <span class="doc-category">${escapeHtml(d.type)}</span>
+          <img src="${escapeHtml(d.imageUrl)}" alt="${escapeHtml(d.title)}" loading="lazy" />
+        </div>
+        <div class="doc-body">
+          <small class="agenda-meta">${escapeHtml(d.date)}</small>
+          <h4>${escapeHtml(d.title)}</h4>
+          <p class="muted-sm mt-1" style="flex:1;">${escapeHtml(d.desc || "")}</p>
+          ${
+            isAdmin
+              ? `<button class="btn-sm btn-danger mt-1" onclick="deleteDocument('${escapeHtml(d.id)}')">Hapus Dokumen</button>`
+              : ""
+          }
+        </div>
+      </article>
     `
     )
     .join("");
 }
 
-window.deleteArchiveItem = async (archId) => {
-  if (!canDeleteArchive(state.currentUser)) return;
-  state.archives = state.archives.filter((a) => a.id !== archId);
+document.getElementById("admin-upload-doc-btn").addEventListener("click", () => {
+  if (state.currentUser?.role !== "admin") {
+    alert("Hanya akun Admin yang dapat mengupload dokumen.");
+    return;
+  }
+  tempDocImage = "";
+  document.getElementById("doc-preview-box").classList.add("hidden");
+  document.getElementById("upload-doc-modal").classList.remove("hidden");
+});
+
+document.getElementById("close-upload-doc").addEventListener("click", () => {
+  document.getElementById("upload-doc-modal").classList.add("hidden");
+});
+
+document.getElementById("doc-image").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  tempDocImage = await compressImageFile(file, 850, 0.75);
+  document.getElementById("doc-preview-img").src = tempDocImage;
+  document.getElementById("doc-preview-box").classList.remove("hidden");
+});
+
+document.getElementById("upload-doc-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (state.currentUser?.role !== "admin" || !tempDocImage) return;
+
+  const newDoc = {
+    id: "doc-" + Date.now(),
+    type: document.getElementById("doc-type").value,
+    title: document.getElementById("doc-title").value.trim(),
+    date: document.getElementById("doc-date").value,
+    desc: document.getElementById("doc-desc").value.trim(),
+    imageUrl: tempDocImage
+  };
+
+  state.docs.unshift(newDoc);
   saveLocalState();
-  if (isCloud && db) await deleteDoc(doc(db, "archives", archId));
-  renderArchives();
+  if (isCloud && db) await setDoc(doc(db, "docs", newDoc.id), newDoc);
+
+  e.target.reset();
+  tempDocImage = "";
+  document.getElementById("upload-doc-modal").classList.add("hidden");
+  renderGallery();
+});
+
+window.deleteDocument = async (docId) => {
+  if (state.currentUser?.role !== "admin") return;
+  state.docs = state.docs.filter((d) => d.id !== docId);
+  saveLocalState();
+  if (isCloud && db) await deleteDoc(doc(db, "docs", docId));
+  renderGallery();
 };
 
+document.querySelectorAll(".filter-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentDocFilter = btn.dataset.filter;
+    renderGallery();
+  });
+});
+
 // =========================================================================
-// MENU ACARA SEDEKAH
+// MENU ACARA SEDEKAH (QR & BANK DIISI ADMIN + SALIN REKENING)
 // =========================================================================
 let tempSedekahQr = "";
 
 function renderSedekah() {
-  const canEditSedekah = state.currentUser && ["supreme_red", "ceo", "pengurus"].includes(state.currentUser.role);
-  document.getElementById("admin-edit-sedekah-btn").classList.toggle("hidden", !canEditSedekah);
+  const isAdmin = state.currentUser?.role === "admin";
+  document.getElementById("admin-edit-sedekah-btn").classList.toggle("hidden", !isAdmin);
 
   const s = state.sedekah;
-  document.getElementById("sedekah-display").innerHTML = `
+  const container = document.getElementById("sedekah-display");
+
+  container.innerHTML = `
     <div class="glass-card sedekah-card qr-box text-center">
       <h4>Scan QR Sedekah</h4>
       <p class="muted-sm">${escapeHtml(s.title)}</p>
       ${
         s.qrImage
-          ? `<img src="${escapeHtml(s.qrImage)}" alt="QR Sedekah" onclick="openLightboxImg('${escapeHtml(s.qrImage)}', 'QR Sedekah')" />`
-          : `<p class="muted-sm mt-2">QR belum diatur.</p>`
+          ? `<img src="${escapeHtml(s.qrImage)}" alt="QR Sedekah" onclick="openLightboxImg('${escapeHtml(s.qrImage)}', 'QR Sedekah Asy-Syura')" />`
+          : `<p class="muted-sm mt-2">QR belum diunggah oleh admin.</p>`
       }
     </div>
     <div class="glass-card sedekah-card">
@@ -1432,13 +1064,14 @@ function renderSedekah() {
 window.copyTextValue = async (val) => {
   try {
     await navigator.clipboard.writeText(val);
-    alert(`Nomor rekening ${val} disalin.`);
+    alert(`Nomor rekening ${val} berhasil disalin.`);
   } catch {
     prompt("Salin nomor rekening:", val);
   }
 };
 
 document.getElementById("admin-edit-sedekah-btn").addEventListener("click", () => {
+  if (state.currentUser?.role !== "admin") return;
   const s = state.sedekah;
   tempSedekahQr = s.qrImage || "";
   document.getElementById("sedekah-title").value = s.title || "";
@@ -1448,9 +1081,12 @@ document.getElementById("admin-edit-sedekah-btn").addEventListener("click", () =
   document.getElementById("bank2-name").value = s.bank2Name || "";
   document.getElementById("bank2-num").value = s.bank2Num || "";
   document.getElementById("bank2-holder").value = s.bank2Holder || "";
+
   if (tempSedekahQr) {
     document.getElementById("sedekah-qr-preview").src = tempSedekahQr;
     document.getElementById("sedekah-qr-preview-box").classList.remove("hidden");
+  } else {
+    document.getElementById("sedekah-qr-preview-box").classList.add("hidden");
   }
   document.getElementById("sedekah-modal").classList.remove("hidden");
 });
@@ -1469,6 +1105,8 @@ document.getElementById("sedekah-qr-input").addEventListener("change", async (e)
 
 document.getElementById("sedekah-form").addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (state.currentUser?.role !== "admin") return;
+
   state.sedekah = {
     title: document.getElementById("sedekah-title").value.trim(),
     qrImage: tempSedekahQr,
@@ -1479,91 +1117,38 @@ document.getElementById("sedekah-form").addEventListener("submit", async (e) => 
     bank2Num: document.getElementById("bank2-num").value.trim(),
     bank2Holder: document.getElementById("bank2-holder").value.trim()
   };
+
   saveLocalState();
   document.getElementById("sedekah-modal").classList.add("hidden");
   renderSedekah();
-  alert("Data sedekah diperbarui!");
+  alert("Data QR & rekening bank sedekah berhasil disimpan!");
 });
 
 // =========================================================================
-// DASHBOARD PERAN (HUMAS, ACARA, PENGURUS, CEO, AKUN MERAH)
+// DASHBOARD KHUSUS ADMIN
 // =========================================================================
-function generateSpeakerPdfBlobUrl(item) {
-  const content = [
-    "%PDF-1.4",
-    "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
-    "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
-    "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj",
-    `4 0 obj << /Length 220 >> stream\nBT /F1 14 Tf 50 730 Td (BIODATA PEMATERI ASY-SYURA) Tj 0 -24 Td /F1 11 Tf (Judul: ${item.eventTitle.replace(/[()]/g, "")}) Tj 0 -18 Td (Pemateri: ${item.speakerName.replace(/[()]/g, "")}) Tj 0 -18 Td (Tema: ${item.theme.replace(/[()]/g, "")}) Tj 0 -22 Td (Bio: ${item.bio.slice(0, 80).replace(/[()]/g, "")}) Tj ET\nendstream endobj`,
-    "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj",
-    "xref\n0 6\n0000000000 65535 f \ntrailer << /Size 6 /Root 1 0 R >>\nstartxref\n420\n%%EOF"
-  ].join("\n");
-  return "data:application/pdf;base64," + btoa(unescape(encodeURIComponent(content)));
-}
+function renderAdminDashboard() {
+  const dash = document.getElementById("admin-dashboard");
+  const isAdmin = state.currentUser?.role === "admin";
+  dash.classList.toggle("hidden", !isAdmin);
+  if (!isAdmin) return;
 
-function renderRoleDashboard() {
-  const dash = document.getElementById("role-dashboard");
-  const u = state.currentUser;
-  if (!u || u.role === "member") {
-    dash.classList.add("hidden");
-    return;
-  }
-
-  dash.classList.remove("hidden");
-  const isRed = u.role === "supreme_red";
-  const isCeo = u.role === "ceo";
-  const isPengurus = u.role === "pengurus";
-  const isHumas = u.role === "divisi_humas";
-  const isAcara = u.role === "divisi_acara";
-
-  document.getElementById("role-dashboard-title").textContent = isRed
-    ? "Dashboard Akun Utama Merah (Di Atas Level CEO/Founder)"
-    : `Dashboard ${u.divisi}`;
-
-  document.getElementById("humas-panel").classList.toggle("hidden", !(isHumas || isCeo || isRed));
-  document.getElementById("acara-speaker-pdf-panel").classList.toggle("hidden", !(isAcara || isPengurus || isCeo || isRed));
-  document.getElementById("pengurus-create-member-panel").classList.toggle("hidden", !(isPengurus || isCeo || isRed));
-  document.getElementById("ceo-cover-panel").classList.toggle("hidden", !(isCeo || isRed));
-  document.getElementById("unlock-requests-panel").classList.toggle("hidden", !(isPengurus || isCeo || isRed));
-  document.getElementById("user-management-panel").classList.toggle("hidden", !(isPengurus || isCeo || isRed));
-
-  // Lampiran PDF Biodata Pemateri di Divisi Acara
-  const pdfWrap = document.getElementById("speaker-pdf-list");
-  if (state.speakerPdfs.length === 0) {
-    pdfWrap.innerHTML = `<p class="muted-sm">Belum ada biodata pemateri yang diinput Divisi Humas.</p>`;
-  } else {
-    pdfWrap.innerHTML = state.speakerPdfs
-      .map((sp) => {
-        const pdfUrl = generateSpeakerPdfBlobUrl(sp);
-        return `
-          <div class="req-item">
-            <strong>${escapeHtml(sp.eventTitle)}</strong> — ${escapeHtml(sp.speakerName)}
-            <div class="muted-sm">Tema: ${escapeHtml(sp.theme)}</div>
-            <p class="muted-sm mt-1">${escapeHtml(sp.bio)}</p>
-            <a href="${pdfUrl}" download="Biodata_${escapeHtml(sp.speakerName.replace(/\s+/g, "_"))}.pdf" class="btn-sm btn-approve mt-1" style="display:inline-block;text-decoration:none;">
-              Unduh PDF Biodata Pemateri
-            </a>
-          </div>
-        `;
-      })
-      .join("");
-  }
-
-  // Permintaan buka kunci akun (>4x gagal)
-  const reqWrap = document.getElementById("unlock-requests-list");
+  const reqContainer = document.getElementById("unlock-requests-list");
   if (state.unlockRequests.length === 0) {
-    reqWrap.innerHTML = `<p class="muted-sm">Tidak ada pesan konfirmasi kunci akun.</p>`;
+    reqContainer.innerHTML = `<p class="muted-sm">Belum ada permintaan buka kunci akun.</p>`;
   } else {
-    reqWrap.innerHTML = state.unlockRequests
+    reqContainer.innerHTML = state.unlockRequests
       .map((r) => {
         const acc = r.account || r.email;
         return `
           <div class="req-item">
             <strong>${escapeHtml(r.name)}</strong> (${escapeHtml(acc)})
-            <div class="muted-sm">${escapeHtml(r.requestedAt)} • ${escapeHtml(r.status)}</div>
+            <div class="muted-sm">Waktu: ${escapeHtml(r.requestedAt)} • Status: ${escapeHtml(r.status)}</div>
             ${
               r.status === "pending"
-                ? `<button class="btn-sm btn-approve mt-1" onclick="approveUnlock('${escapeHtml(r.id)}', '${escapeHtml(acc).replace(/'/g, "\\'")}')">Setujui Reset Sandi</button>`
+                ? `<button class="btn-sm btn-approve mt-1" onclick="approveUnlockRequest('${escapeHtml(r.id)}', '${escapeHtml(acc).replace(/'/g, "\\'")}')">
+                    Setujui Reset Sandi (Tanpa Sandi Lama)
+                  </button>`
                 : `<span class="status-pill status-approved mt-1">Disetujui</span>`
             }
           </div>
@@ -1572,94 +1157,56 @@ function renderRoleDashboard() {
       .join("");
   }
 
-  // Manajemen User (Kick/Hapus/Blokir, Ubah Label, Naikkan Level)
   const usersWrap = document.getElementById("registered-users-list");
   usersWrap.innerHTML = state.users
-    .map((target) => {
-      const targetIsRed = target.role === "supreme_red";
-      const canTouchTarget = !targetIsRed && canManageUsers(u);
-
-      return `
-        <div class="user-row-card">
-          <strong>${escapeHtml(target.name)}</strong>
-          <span class="role-badge ${targetIsRed ? "red-badge" : ""}">${escapeHtml(targetIsRed ? "RED" : target.divisi)}</span>
-          <span class="level-badge">Lv.${target.level || 1}</span>
-          <div class="muted-sm">${escapeHtml(target.phone || target.email)}</div>
-          <div class="muted-sm">Status: ${target.blocked ? "Diblokir" : "Aktif"}</div>
-
-          ${
-            canTouchTarget
-              ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
-                  <button class="btn-sm btn-outline-gold" onclick="changeUserLabel('${escapeHtml(target.id)}')">Ubah Label</button>
-                  <button class="btn-sm btn-approve" onclick="levelUpUser('${escapeHtml(target.id)}')">+1 Level</button>
-                  <button class="btn-sm btn-danger" onclick="kickOrBlockUser('${escapeHtml(target.id)}', 'kick')">Kick</button>
-                  <button class="btn-sm btn-danger" onclick="kickOrBlockUser('${escapeHtml(target.id)}', 'block')">${target.blocked ? "Buka Blokir" : "Blokir"}</button>
-                </div>`
-              : `<small class="muted-sm" style="display:block;margin-top:8px;">Terlindungi (Tidak dapat di-kick/diubah)</small>`
-          }
-        </div>
-      `;
-    })
+    .map(
+      (u) => `
+      <div class="user-row-card">
+        <strong>${escapeHtml(u.name)}</strong> <span class="role-badge">${escapeHtml(u.role === "admin" ? "Admin" : u.divisi)}</span>
+        <div class="muted-sm">${escapeHtml(u.phone || u.email)}</div>
+        <div class="mt-1">Divisi: <strong>${escapeHtml(u.divisi)}</strong></div>
+        <div class="muted-sm">Status: ${u.locked ? "Terkunci (>4x gagal)" : "Aktif"}</div>
+        <button class="btn-sm btn-outline-gold mt-1" onclick="adminChangeDivision('${escapeHtml(u.id)}')">Ubah Label Divisi</button>
+      </div>
+    `
+    )
     .join("");
 }
 
-// Humas submit biodata pemateri -> muncul PDF di dashboard Divisi Acara
-document.getElementById("humas-speaker-form").addEventListener("submit", async (e) => {
+document.getElementById("create-member-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (!state.currentUser || !["supreme_red", "ceo", "divisi_humas"].includes(state.currentUser.role)) return;
+  if (state.currentUser?.role !== "admin") return;
 
-  const item = {
-    id: "sp-" + Date.now(),
-    eventTitle: document.getElementById("humas-event-title").value.trim(),
-    speakerName: document.getElementById("humas-speaker-name").value.trim(),
-    theme: document.getElementById("humas-event-theme").value.trim(),
-    bio: document.getElementById("humas-speaker-bio").value.trim()
-  };
-
-  state.speakerPdfs.unshift(item);
-  saveLocalState();
-  if (isCloud && db) await setDoc(doc(db, "speakerPdfs", item.id), item);
-
-  e.target.reset();
-  renderRoleDashboard();
-  alert("Biodata pemateri disimpan dan lampiran PDF tersedia di dashboard Divisi Acara!");
-});
-
-// Pengurus / CEO / Akun Merah daftarkan akun member tanpa OTP
-document.getElementById("pengurus-create-member-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!canManageUsers(state.currentUser)) return;
-
-  const name = document.getElementById("pm-name").value.trim();
-  const contact = document.getElementById("pm-contact").value.trim();
-  const pass = document.getElementById("pm-pass").value;
-  const labelDivisi = document.getElementById("pm-label").value;
-  const ig = document.getElementById("pm-ig").value.trim();
+  const name = document.getElementById("new-member-name").value.trim();
+  const contact = document.getElementById("new-member-contact").value.trim();
+  const rawPass = document.getElementById("new-member-pass").value;
+  const divisi = document.getElementById("new-member-divisi").value.trim() || "Member";
+  const ig = document.getElementById("new-member-ig").value.trim();
+  const bio = document.getElementById("new-member-bio").value.trim();
 
   const isEmail = contact.includes("@");
-  const normEmail = isEmail ? contact.toLowerCase() : `${contact.replace(/\D/g, "")}@member.asysyura.id`;
+  const normalizedEmail = isEmail ? contact.toLowerCase() : `${contact.replace(/\D/g, "")}@member.asysyura.id`;
 
-  const mappedRole = mapRoleFromDivision(labelDivisi);
+  if (state.users.some((u) => u.email.toLowerCase() === normalizedEmail || (u.phone && u.phone === contact))) {
+    alert("Akun sudah terdaftar!");
+    return;
+  }
+
   const newUser = {
     id: "usr-" + Date.now(),
     name,
-    email: normEmail,
+    email: normalizedEmail,
     phone: isEmail ? "" : contact,
-    passwordHash: await hashPassword(pass),
-    role: mappedRole,
-    divisi: labelDivisi,
-    isRedSupreme: false,
+    passwordHash: await hashPassword(rawPass),
+    role: "member",
+    divisi,
     ig: ig || "https://instagram.com",
-    bio: `Anggota ${labelDivisi}`,
+    bio: bio || `Anggota Asy-Syura (${divisi})`,
     avatar: defaultAvatar(name),
-    level: 1,
-    approvedSaturdays: 0,
-    blocked: false,
     failedAttempts: 0,
     locked: false,
     unlockRequested: false,
-    allowDirectReset: false,
-    profileChangeTimestamps: []
+    allowDirectReset: false
   };
 
   state.users.push(newUser);
@@ -1668,76 +1215,37 @@ document.getElementById("pengurus-create-member-form").addEventListener("submit"
 
   e.target.reset();
   renderAll();
-  alert(`Akun ${name} (${labelDivisi}) berhasil didaftarkan tanpa OTP.`);
+  alert(`Akun member ${name} (${divisi}) berhasil dibuat!`);
 });
 
-window.changeUserLabel = async (uid) => {
-  if (!canManageUsers(state.currentUser)) return;
-  const target = state.users.find((x) => x.id === uid);
-  if (!target || target.role === "supreme_red") return;
-  const nextLabel = prompt("Masukkan label/divisi baru (Member, Divisi Acara, Divisi Humas, Divisi Editing, Pengurus, CEO/Founder):", target.divisi);
-  if (!nextLabel || !nextLabel.trim()) return;
-  target.divisi = nextLabel.trim();
-  target.role = mapRoleFromDivision(target.divisi);
-  await persistUser(target);
-  renderAll();
-};
+window.approveUnlockRequest = async (reqId, account) => {
+  if (state.currentUser?.role !== "admin") return;
+  const reqObj = state.unlockRequests.find((r) => r.id === reqId);
+  if (reqObj) reqObj.status = "approved";
 
-window.levelUpUser = async (uid) => {
-  if (!canManageUsers(state.currentUser)) return;
-  const target = state.users.find((x) => x.id === uid);
-  if (!target || target.role === "supreme_red") return;
-  target.level = (target.level || 1) + 1;
-  await persistUser(target);
-  renderAll();
-};
-
-window.kickOrBlockUser = async (uid, action) => {
-  if (!canManageUsers(state.currentUser)) return;
-  const target = state.users.find((x) => x.id === uid);
-  if (!target || target.role === "supreme_red") return;
-
-  if (action === "kick") {
-    if (!confirm(`Kick/hapus akun ${target.name}?`)) return;
-    state.users = state.users.filter((x) => x.id !== uid);
-    saveLocalState();
-    if (isCloud && db) await deleteDoc(doc(db, "users", uid));
-  } else {
-    target.blocked = !target.blocked;
-    await persistUser(target);
+  const user = findUserByIdentifier(account);
+  if (user) {
+    user.allowDirectReset = true;
+    user.unlockRequested = false;
+    await persistUser(user);
   }
-  renderAll();
-};
 
-window.approveUnlock = async (reqId, acc) => {
-  if (!canManageUsers(state.currentUser)) return;
-  const req = state.unlockRequests.find((x) => x.id === reqId);
-  if (req) req.status = "approved";
-  const target = findUser(acc);
-  if (target && target.role !== "supreme_red") {
-    target.allowDirectReset = true;
-    target.unlockRequested = false;
-    await persistUser(target);
-  }
   saveLocalState();
   if (isCloud && db) await updateDoc(doc(db, "unlockRequests", reqId), { status: "approved" });
-  renderRoleDashboard();
-  alert("Reset kata sandi tanpa sandi lama telah disetujui.");
+  renderAdminDashboard();
+  alert(`Permintaan untuk ${account} disetujui. Pengguna dapat mengatur kata sandi baru tanpa memasukkan sandi lama.`);
 };
 
-document.getElementById("hero-cover-input").addEventListener("change", async (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  state.heroCover = await compressImageFile(file, 1200, 0.78);
-  saveLocalState();
-  applyHeroCover();
-});
-
-document.getElementById("reset-hero-cover-btn").addEventListener("click", () => {
-  state.heroCover = "";
-  saveLocalState();
-  applyHeroCover();
-});
+window.adminChangeDivision = async (userId) => {
+  if (state.currentUser?.role !== "admin") return;
+  const user = state.users.find((u) => u.id === userId);
+  if (!user) return;
+  const nextDivisi = prompt(`Masukkan label divisi baru untuk ${user.name}:`, user.divisi);
+  if (!nextDivisi || !nextDivisi.trim()) return;
+  user.divisi = nextDivisi.trim();
+  await persistUser(user);
+  renderAll();
+};
 
 // =========================================================================
 // LIGHTBOX & MENU MOBILE
