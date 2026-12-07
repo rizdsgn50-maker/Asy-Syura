@@ -36,6 +36,9 @@
         <button class="btn-outline-gold" id="open-login-btn">
           <i data-lucide="log-in"></i> Masuk
         </button>
+        <button class="btn-primary" id="open-register-btn">
+          <i data-lucide="user-plus"></i> Daftar Akun
+        </button>
       </div>
     </div>
 
@@ -44,7 +47,7 @@
     </button>
   </nav>
 
-  <!-- Notifikasi Pengumuman Kajian Rutinan (Muncul untuk akun terdaftar) -->
+  <!-- Notifikasi Pengumuman Kajian Rutinan (Akun Terdaftar) -->
   <div id="announcement-banner" class="announcement-banner hidden">
     <div class="announcement-inner">
       <div class="announcement-badge"><i data-lucide="bell-ring"></i> Pengumuman Rutinan</div>
@@ -105,7 +108,7 @@
     </div>
   </section>
 
-  <!-- Struktur Pengurus & Anggota (Interaktif Tap untuk Perkenalan & IG) -->
+  <!-- Struktur Pengurus & Anggota -->
   <section id="struktur" class="section">
     <div class="section-header reveal">
       <span class="section-tag">Khidmah & Amanah</span>
@@ -130,7 +133,6 @@
 
     <div id="agenda-list" class="agenda-list"></div>
 
-    <!-- Riwayat / Status Absensi Member -->
     <div class="glass-card attendance-panel reveal">
       <div class="panel-header">
         <h4><i data-lucide="clipboard-check"></i> Rekap & Status Absensi</h4>
@@ -177,7 +179,7 @@
     <div id="sedekah-display" class="sedekah-grid reveal"></div>
   </section>
 
-  <!-- Dashboard Khusus Admin (Member Baru, Divisi, Pesan Konfirmasi Kunci Akun) -->
+  <!-- Dashboard Khusus Admin -->
   <section id="admin-dashboard" class="section hidden">
     <div class="section-header reveal">
       <span class="section-tag">Panel Pengelola</span>
@@ -185,21 +187,21 @@
     </div>
 
     <div class="admin-grid">
-      <!-- 1. Buat Akun Member & Label Divisi -->
+      <!-- Tambah Member & Label Divisi -->
       <div class="glass-card admin-card">
-        <h4><i data-lucide="user-plus"></i> Tambah Member & Divisi</h4>
+        <h4><i data-lucide="user-plus"></i> Tambah Member & Label Divisi</h4>
         <form id="create-member-form">
           <div class="form-group">
             <label>Nama Lengkap</label>
             <input type="text" id="new-member-name" placeholder="Nama anggota" required />
           </div>
           <div class="form-group">
-            <label>Email Akun</label>
-            <input type="email" id="new-member-email" placeholder="member@asysyura.id" required />
+            <label>Email atau Nomor HP</label>
+            <input type="text" id="new-member-contact" placeholder="member@asysyura.id atau 0812..." required />
           </div>
           <div class="form-group">
             <label>Password Awal</label>
-            <input type="password" id="new-member-pass" placeholder="Minimal 6 karakter" required />
+            <input type="password" id="new-member-pass" minlength="6" placeholder="Minimal 6 karakter" required />
           </div>
           <div class="form-row">
             <div class="form-group">
@@ -226,7 +228,7 @@
         </form>
       </div>
 
-      <!-- 2. Pesan Konfirmasi Buka Kunci & Reset Password -->
+      <!-- Dashboard Pesan Konfirmasi Buka Kunci Akun -->
       <div class="glass-card admin-card">
         <h4><i data-lucide="key-round"></i> Pesan Konfirmasi Buka Kunci Akun</h4>
         <p class="muted-sm">Akun yang gagal login lebih dari 4x akan terkunci dan mengirim permintaan reset sandi ke sini.</p>
@@ -252,6 +254,49 @@
 
   <!-- ================= MODALS ================= -->
 
+  <!-- Modal Daftar Akun Baru -->
+  <div id="register-modal" class="modal-backdrop hidden">
+    <div class="modal-box glass-card">
+      <div class="modal-header">
+        <h4>Daftar Akun Member / Pengurus</h4>
+        <button id="close-register-modal" class="close-btn"><i data-lucide="x"></i></button>
+      </div>
+
+      <form id="register-form">
+        <div class="form-group">
+          <label>Nama Lengkap</label>
+          <input type="text" id="reg-fullname" placeholder="Masukkan nama lengkap" required />
+        </div>
+
+        <div class="form-group">
+          <label>Email atau Nomor HP</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input type="text" id="reg-contact" placeholder="email@domain.com atau 081234567890" required style="flex:1;min-width:190px;" />
+            <button type="button" id="send-otp-btn" class="btn-outline-gold">Kirim Kode</button>
+          </div>
+          <small id="otp-status-msg" class="muted-sm" style="display:block;margin-top:6px;"></small>
+        </div>
+
+        <div class="form-group">
+          <label>Kode Konfirmasi (6 Digit)</label>
+          <input type="text" id="reg-otp-code" maxlength="6" placeholder="Masukkan 6 digit kode konfirmasi" required />
+        </div>
+
+        <div class="form-group">
+          <label>Buat Kata Sandi</label>
+          <input type="password" id="reg-password" minlength="6" placeholder="Minimal 6 karakter" required />
+        </div>
+
+        <div class="form-group">
+          <label>Divisi / Peran Awal (Opsional)</label>
+          <input type="text" id="reg-divisi" list="divisi-suggestions" placeholder="Contoh: Divisi Acara / Divisi Editing" />
+        </div>
+
+        <button type="submit" class="btn-primary full-width">Selesaikan Pendaftaran</button>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal Login / Kunci Akun / Reset Password Tanpa Sandi Lama -->
   <div id="auth-modal" class="modal-backdrop hidden">
     <div class="modal-box glass-card">
@@ -260,11 +305,10 @@
         <button id="close-auth-modal" class="close-btn"><i data-lucide="x"></i></button>
       </div>
 
-      <!-- Form Login Normal -->
       <form id="login-form">
         <div class="form-group">
-          <label>Email</label>
-          <input type="email" id="login-email" placeholder="Masukkan email" required />
+          <label>Email atau Nomor HP</label>
+          <input type="text" id="login-identifier" placeholder="Masukkan email atau nomor HP" required />
         </div>
         <div class="form-group">
           <label>Kata Sandi</label>
@@ -273,30 +317,29 @@
         <div id="login-alert" class="alert-box hidden"></div>
         <div id="lock-action-box" class="lock-box hidden">
           <p>Akun terkunci karena gagal login lebih dari 4 kali. Reset kata sandi biasa dinonaktifkan.</p>
-          <button type="button" id="send-unlock-confirm-btn" class="btn-warning full-width">
-            Konfirmasi ke Admin (Kirim ke Dashboard Admin)
+          <button type="button" id="send-unlock-confirm-btn" class="btn-warning full-width mt-1">
+            Konfirmasi ke Admin
           </button>
         </div>
         <button type="submit" class="btn-primary full-width mt-1">Masuk</button>
       </form>
 
-      <!-- Form Reset Password Baru (Hanya muncul setelah Admin menyetujui konfirmasi) -->
       <form id="direct-reset-form" class="hidden">
         <p class="success-text">Konfirmasi telah disetujui Admin. Silakan masukkan kata sandi baru tanpa memasukkan sandi lama.</p>
         <div class="form-group">
-          <label>Email Akun</label>
-          <input type="email" id="reset-target-email" readonly />
+          <label>Akun Terdaftar</label>
+          <input type="text" id="reset-target-account" readonly />
         </div>
         <div class="form-group">
           <label>Kata Sandi Baru</label>
-          <input type="password" id="new-password-input" placeholder="Minimal 6 karakter" required />
+          <input type="password" id="new-password-input" minlength="6" placeholder="Minimal 6 karakter" required />
         </div>
         <button type="submit" class="btn-primary full-width">Simpan Kata Sandi Baru</button>
       </form>
     </div>
   </div>
 
-  <!-- Modal Profil Member & Instagram (Ketika di-tap) -->
+  <!-- Modal Perkenalan Anggota & Instagram -->
   <div id="member-detail-modal" class="modal-backdrop hidden">
     <div class="modal-box glass-card text-center">
       <div class="modal-header">
@@ -315,7 +358,7 @@
     </div>
   </div>
 
-  <!-- Modal Pengaturan Profil Sendiri (Ganti Nama & Foto Profil) -->
+  <!-- Modal Pengaturan Profil Mandiri -->
   <div id="profile-settings-modal" class="modal-backdrop hidden">
     <div class="modal-box glass-card">
       <div class="modal-header">
@@ -335,7 +378,7 @@
           </div>
         </div>
         <div class="form-group">
-          <label>Link Instagram (Opsional)</label>
+          <label>Link Instagram</label>
           <input type="text" id="edit-profile-ig" placeholder="https://instagram.com/..." />
         </div>
         <div class="form-group">
@@ -411,14 +454,14 @@
         </div>
         <div class="form-group">
           <label>Pesan Pengumuman (Muncul di semua akun terdaftar)</label>
-          <textarea id="agenda-announcement" rows="2" placeholder="Akan segera dimulai kajian rutinan, siapkan catatan & bukti screenshot absensi..." required></textarea>
+          <textarea id="agenda-announcement" rows="2" placeholder="Akan segera dimulai kajian rutinan, silakan absen dengan bukti screenshot..." required></textarea>
         </div>
         <button type="submit" class="btn-primary full-width">Terbitkan & Kirim Notifikasi</button>
       </form>
     </div>
   </div>
 
-  <!-- Modal Absensi Member (Wajib Login + Screenshot Bukti) -->
+  <!-- Modal Absensi Member -->
   <div id="absensi-modal" class="modal-backdrop hidden">
     <div class="modal-box glass-card">
       <div class="modal-header">
@@ -440,9 +483,9 @@
         </div>
         <div class="form-group">
           <label>Catatan Singkat Kehadiran</label>
-          <input type="text" id="absensi-note" placeholder="Contoh: Hadir dari awal sampai selesai" />
+          <input type="text" id="absensi-note" placeholder="Contoh: Hadir mengikuti kajian sampai selesai" />
         </div>
-        <button type="submit" class="btn-primary full-width">Kirim Absensi (Menunggu Persetujuan Admin)</button>
+        <button type="submit" class="btn-primary full-width">Kirim Absensi</button>
       </form>
     </div>
   </div>
@@ -469,7 +512,7 @@
         <div class="form-row">
           <div class="form-group">
             <label>Nama Bank 1</label>
-            <input type="text" id="bank1-name" placeholder="Contoh: BSI / BCA / BRI" required />
+            <input type="text" id="bank1-name" placeholder="Contoh: BSI / BCA" required />
           </div>
           <div class="form-group">
             <label>No. Rekening 1</label>
@@ -478,12 +521,12 @@
         </div>
         <div class="form-group">
           <label>Atas Nama Rekening 1</label>
-          <input type="text" id="bank1-holder" placeholder="Yayasan / Komunitas Asy-Syura" required />
+          <input type="text" id="bank1-holder" placeholder="Atas nama rekening 1" required />
         </div>
         <div class="form-row">
           <div class="form-group">
             <label>Nama Bank 2 (Opsional)</label>
-            <input type="text" id="bank2-name" placeholder="Contoh: Mandiri / SeaBank" />
+            <input type="text" id="bank2-name" placeholder="Contoh: Mandiri / BRI" />
           </div>
           <div class="form-group">
             <label>No. Rekening 2 (Opsional)</label>
@@ -492,7 +535,7 @@
         </div>
         <div class="form-group">
           <label>Atas Nama Rekening 2</label>
-          <input type="text" id="bank2-holder" placeholder="Atas nama rekening ke-2" />
+          <input type="text" id="bank2-holder" placeholder="Atas nama rekening 2" />
         </div>
         <button type="submit" class="btn-primary full-width">Simpan Data Sedekah</button>
       </form>
