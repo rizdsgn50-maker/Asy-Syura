@@ -13,6 +13,7 @@
 </head>
 <body>
   <canvas id="bg-canvas"></canvas>
+  <div id="ambient-glow" class="ambient-glow"></div>
 
   <!-- Navbar -->
   <nav class="navbar">
@@ -63,7 +64,7 @@
       <span class="pill">Komunitas Online Asy-Syura</span>
       <h2>Menghidupkan Tradisi Keilmuan Islam di Era Digital</h2>
       <p class="hero-desc">
-        Ruang ngaji daring, musyawarah keilmuan, absensi majelis, dan syiar Islam yang terstruktur dan interaktif.
+        Ruang ngaji daring, musyawarah keilmuan, presensi majelis berbasis bukti screenshot, dan syiar Islam yang tertib.
       </p>
       <div class="hero-actions">
         <a href="#kegiatan-absensi" class="btn-primary">Agenda & Absensi</a>
@@ -102,8 +103,8 @@
       </div>
       <div class="feature-card glass-card reveal">
         <div class="icon-box"><i data-lucide="shield-check"></i></div>
-        <h4>Manajemen Tertib</h4>
-        <p>Presensi berbasis bukti screenshot terverifikasi dan arsip dokumentasi terpusat.</p>
+        <h4>Keamanan & Tertib</h4>
+        <p>Presensi berbasis bukti screenshot terverifikasi serta proteksi akun anti-brute-force.</p>
       </div>
     </div>
   </section>
@@ -114,6 +115,10 @@
       <span class="section-tag">Khidmah & Amanah</span>
       <h3>Struktur Pengurus & Anggota</h3>
       <p>Tap nama atau kolom anggota untuk melihat perkenalan singkat dan tautan Instagram pribadi.</p>
+    </div>
+
+    <div class="toolbar-row reveal">
+      <input type="search" id="member-search-input" placeholder="Cari nama atau divisi anggota..." />
     </div>
 
     <div id="members-grid" class="members-grid"></div>
@@ -135,8 +140,16 @@
 
     <div class="glass-card attendance-panel reveal">
       <div class="panel-header">
-        <h4><i data-lucide="clipboard-check"></i> Rekap & Status Absensi</h4>
-        <small id="attendance-hint">Login sebagai member untuk mengirim bukti screenshot absensi.</small>
+        <div>
+          <h4><i data-lucide="clipboard-check"></i> Rekap & Status Absensi</h4>
+          <small id="attendance-hint" class="muted-sm">Login sebagai member untuk mengirim bukti screenshot absensi.</small>
+        </div>
+        <select id="attendance-status-filter" class="compact-select">
+          <option value="all">Semua Status</option>
+          <option value="pending">Menunggu Persetujuan</option>
+          <option value="approved">Disetujui Admin</option>
+          <option value="rejected">Ditolak</option>
+        </select>
       </div>
       <div id="attendance-list" class="attendance-list"></div>
     </div>
@@ -187,7 +200,6 @@
     </div>
 
     <div class="admin-grid">
-      <!-- Tambah Member & Label Divisi -->
       <div class="glass-card admin-card">
         <h4><i data-lucide="user-plus"></i> Tambah Member & Label Divisi</h4>
         <form id="create-member-form">
@@ -228,7 +240,6 @@
         </form>
       </div>
 
-      <!-- Dashboard Pesan Konfirmasi Buka Kunci Akun -->
       <div class="glass-card admin-card">
         <h4><i data-lucide="key-round"></i> Pesan Konfirmasi Buka Kunci Akun</h4>
         <p class="muted-sm">Akun yang gagal login lebih dari 4x akan terkunci dan mengirim permintaan reset sandi ke sini.</p>
@@ -236,7 +247,6 @@
       </div>
     </div>
 
-    <!-- Daftar Akun Terdaftar -->
     <div class="glass-card admin-card mt-2">
       <h4><i data-lucide="users"></i> Daftar Akun Member & Pengurus</h4>
       <div id="registered-users-list" class="users-table-wrap"></div>
