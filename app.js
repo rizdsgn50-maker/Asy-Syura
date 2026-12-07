@@ -38,30 +38,54 @@ if (isCloud) {
 
 lucide.createIcons();
 
-// Scroll Reveal
-const revealObserver = new IntersectionObserver(
-  (entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) entry.target.classList.add("active");
-    });
-  },
-  { threshold: 0.1 }
-);
-document.querySelectorAll(".reveal").forEach((el) => revealObserver.observe(el));
+// =========================================================================
+// KEAMANAN: SANITASI HTML & HASH PASSWORD (SHA-256 + SALT)
+// =========================================================================
+function escapeHtml(str = "") {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function isSafeUrl(url = "") {
+  const trimmed = String(url).trim();
+  return trimmed.startsWith("https://") || trimmed.startsWith("http://");
+}
+
+async function hashPassword(plainPassword, salt = "AsySyuraSalt2026") {
+  const payload = `${salt}:${plainPassword}`;
+  if (window.crypto && window.crypto.subtle) {
+    const buf = new TextEncoder().encode(payload);
+    const hashBuf = await window.crypto.subtle.digest("SHA-256", buf);
+    return "sha256:" + Array.from(new Uint8Array(hashBuf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  return "legacy:" + btoa(unescape(encodeURIComponent(payload)));
+}
+
+function verifyPasswordHash(plainPassword, storedHash) {
+  if (!storedHash) return false;
+  return hashPassword(plainPassword).then((computed) => computed === storedHash || storedHash === `btoa:${btoa(plainPassword)}`);
+}
 
 // =========================================================================
-// DATA AWAL (AKUN ADMIN DEFAULT: rizdsgn50@gmail.com / AyuVina43)
+// DATA AWAL & AKUN ADMIN DEFAULT (rizdsgn50@gmail.com / AyuVina43)
 // =========================================================================
+const ADMIN_DEFAULT_EMAIL = "rizdsgn50@gmail.com";
+const ADMIN_DEFAULT_PASS = "AyuVina43";
+
 const defaultAvatar = (name, bg = "065f46") =>
   `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name)}&backgroundColor=${bg}&textColor=ffffff`;
 
-const initialUsers = [
-  {
+async function buildDefaultAdmin() {
+  return {
     id: "usr-admin-rizky",
     name: "Admin Asy-Syura",
-    email: "rizdsgn50@gmail.com",
+    email: ADMIN_DEFAULT_EMAIL,
     phone: "",
-    password: btoa("AyuVina43"),
+    passwordHash: await hashPassword(ADMIN_DEFAULT_PASS),
     role: "admin",
     divisi: "Admin",
     ig: "https://instagram.com",
@@ -71,8 +95,8 @@ const initialUsers = [
     locked: false,
     unlockRequested: false,
     allowDirectReset: false
-  }
-];
+  };
+}
 
 const initialAgendas = [
   {
@@ -124,13 +148,29 @@ let state = {
   unlockRequests: []
 };
 
+async function ensureAdminIntegrity(usersList) {
+  const defaultAdmin = await buildDefaultAdmin();
+  const idx = usersList.findIndex((u) => u.email.toLowerCase() === ADMIN_DEFAULT_EMAIL.toLowerCase());
+  if (idx === -1) {
+    usersList.unshift(defaultAdmin);
+  } else {
+    usersList[idx].role = "admin";
+    if (!usersList[idx].passwordHash) {
+      usersList[idx].passwordHash = defaultAdmin.passwordHash;
+    }
+  }
+  return usersList;
+}
+
 async function loadAllData() {
+  const defaultAdmin = await buildDefaultAdmin();
+
   if (isCloud && db) {
     const uSnap = await getDocs(collection(db, "users"));
-    state.users = uSnap.empty ? [...initialUsers] : uSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    if (uSnap.empty) {
-      for (const u of initialUsers) await setDoc(doc(db, "users", u.id), u);
-    }
+    let loadedUsers = uSnap.empty ? [defaultAdmin] : uSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    loadedUsers = await ensureAdminIntegrity(loadedUsers);
+    state.users = loadedUsers;
+    if (uSnap.empty) await setDoc(doc(db, "users", defaultAdmin.id), defaultAdmin);
 
     const aSnap = await getDocs(collection(db, "agendas"));
     state.agendas = aSnap.empty ? [...initialAgendas] : aSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -144,12 +184,15 @@ async function loadAllData() {
     const reqSnap = await getDocs(collection(db, "unlockRequests"));
     state.unlockRequests = reqSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
   } else {
-    state.users = JSON.parse(localStorage.getItem("asy_users") || "null") || [...initialUsers];
+    let localUsers = JSON.parse(localStorage.getItem("asy_users") || "null") || [defaultAdmin];
+    localUsers = await ensureAdminIntegrity(localUsers);
+    state.users = localUsers;
     state.agendas = JSON.parse(localStorage.getItem("asy_agendas") || "null") || [...initialAgendas];
     state.attendances = JSON.parse(localStorage.getItem("asy_attendances") || "[]");
     state.docs = JSON.parse(localStorage.getItem("asy_docs") || "null") || [...initialDocs];
     state.sedekah = JSON.parse(localStorage.getItem("asy_sedekah") || "null") || { ...initialSedekah };
     state.unlockRequests = JSON.parse(localStorage.getItem("asy_unlock_reqs") || "[]");
+    saveLocalState();
   }
 
   const sessionUserId = sessionStorage.getItem("asy_session_uid");
@@ -213,7 +256,20 @@ function renderAll() {
   renderGallery();
   renderSedekah();
   renderAdminDashboard();
+  initRevealObserver();
   lucide.createIcons();
+}
+
+function initRevealObserver() {
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) entry.target.classList.add("active");
+      });
+    },
+    { threshold: 0.08 }
+  );
+  document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
 }
 
 function renderNavbarAuth() {
@@ -236,8 +292,8 @@ function renderNavbarAuth() {
   const roleLabel = u.role === "admin" ? "Admin" : u.divisi || "Member";
   area.innerHTML = `
     <div class="user-chip" id="open-profile-settings-chip" title="Pengaturan Profil">
-      <img src="${u.avatar}" alt="${u.name}" />
-      <span>${u.name} (${roleLabel})</span>
+      <img src="${escapeHtml(u.avatar)}" alt="${escapeHtml(u.name)}" />
+      <span>${escapeHtml(u.name)} (${escapeHtml(roleLabel)})</span>
     </div>
     <button class="btn-sm btn-reject" id="logout-btn">Keluar</button>
   `;
@@ -255,7 +311,7 @@ function renderAnnouncementBanner() {
   const textEl = document.getElementById("announcement-text");
   if (state.currentUser && state.agendas.length > 0) {
     const latest = state.agendas[state.agendas.length - 1];
-    textEl.innerHTML = `<strong>${latest.title} (${latest.time}):</strong> ${latest.announcement}`;
+    textEl.innerHTML = `<strong>${escapeHtml(latest.title)} (${escapeHtml(latest.time)}):</strong> ${escapeHtml(latest.announcement)}`;
     banner.classList.remove("hidden");
   } else {
     banner.classList.add("hidden");
@@ -332,10 +388,10 @@ document.getElementById("send-otp-btn").addEventListener("click", async () => {
       });
       otpStatusMsg.textContent = `Kode konfirmasi telah dikirim ke nomor ${contactInput}.`;
     } else {
-      otpStatusMsg.innerHTML = `Kode konfirmasi untuk <strong>${contactInput}</strong>: <strong style="color:#fbbf24;">${generatedOtp}</strong> (berlaku 5 menit).`;
+      otpStatusMsg.innerHTML = `Kode konfirmasi untuk <strong>${escapeHtml(contactInput)}</strong>: <strong style="color:#fbbf24;">${generatedOtp}</strong> (berlaku 5 menit).`;
     }
   } catch (err) {
-    otpStatusMsg.innerHTML = `Gateway belum aktif, gunakan kode uji untuk <strong>${contactInput}</strong>: <strong style="color:#fbbf24;">${generatedOtp}</strong>`;
+    otpStatusMsg.innerHTML = `Gateway belum aktif, gunakan kode uji untuk <strong>${escapeHtml(contactInput)}</strong>: <strong style="color:#fbbf24;">${generatedOtp}</strong>`;
   }
 });
 
@@ -384,7 +440,7 @@ registerForm.addEventListener("submit", async (e) => {
     name: fullName,
     email: normalizedEmail,
     phone: isEmail ? "" : contact,
-    password: btoa(password),
+    passwordHash: await hashPassword(password),
     role: "member",
     divisi,
     ig: "https://instagram.com",
@@ -420,6 +476,7 @@ const loginAlert = document.getElementById("login-alert");
 const lockActionBox = document.getElementById("lock-action-box");
 
 let pendingLockedUserIdentifier = "";
+let loginCooldownUntil = 0;
 
 function openAuthModal() {
   loginForm.classList.remove("hidden");
@@ -443,16 +500,31 @@ function findUserByIdentifier(identifier) {
 
 loginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
+
+  if (Date.now() < loginCooldownUntil) {
+    const sisaDetik = Math.ceil((loginCooldownUntil - Date.now()) / 1000);
+    loginAlert.textContent = `Terlalu banyak percobaan cepat. Tunggu ${sisaDetik} detik sebelum mencoba lagi.`;
+    loginAlert.classList.remove("hidden");
+    return;
+  }
+
   const identifier = document.getElementById("login-identifier").value.trim();
   const password = document.getElementById("login-password").value;
-  const encodedPass = btoa(password);
 
   loginAlert.classList.add("hidden");
   lockActionBox.classList.add("hidden");
 
-  const user = findUserByIdentifier(identifier);
+  let user = findUserByIdentifier(identifier);
+
+  // Pemulihan otomatis akun admin utama jika kredensial default cocok
+  if (!user && identifier.toLowerCase() === ADMIN_DEFAULT_EMAIL && password === ADMIN_DEFAULT_PASS) {
+    user = await buildDefaultAdmin();
+    state.users.unshift(user);
+    saveLocalState();
+  }
 
   if (!user) {
+    loginCooldownUntil = Date.now() + 2000;
     loginAlert.textContent = "Email/nomor HP atau kata sandi salah.";
     loginAlert.classList.remove("hidden");
     return;
@@ -472,7 +544,9 @@ loginForm.addEventListener("submit", async (e) => {
     return;
   }
 
-  if (user.password !== encodedPass) {
+  const isValidPass = await verifyPasswordHash(password, user.passwordHash);
+  if (!isValidPass) {
+    loginCooldownUntil = Date.now() + 2000;
     user.failedAttempts = (user.failedAttempts || 0) + 1;
     if (user.failedAttempts > 4) {
       user.locked = true;
@@ -545,7 +619,7 @@ directResetForm.addEventListener("submit", async (e) => {
   const user = findUserByIdentifier(targetAccount);
   if (!user || !user.allowDirectReset) return;
 
-  user.password = btoa(newPass);
+  user.passwordHash = await hashPassword(newPass);
   user.locked = false;
   user.failedAttempts = 0;
   user.unlockRequested = false;
@@ -559,20 +633,32 @@ directResetForm.addEventListener("submit", async (e) => {
 });
 
 // =========================================================================
-// STRUKTUR PENGURUS & ANGGOTA (TAP PERKENALAN & INSTAGRAM)
+// STRUKTUR PENGURUS & ANGGOTA + PENCARIAN
 // =========================================================================
+let memberSearchQuery = "";
+document.getElementById("member-search-input").addEventListener("input", (e) => {
+  memberSearchQuery = e.target.value.trim().toLowerCase();
+  renderMembersGrid();
+});
+
 function renderMembersGrid() {
   const grid = document.getElementById("members-grid");
-  grid.innerHTML = state.users
+  const filtered = state.users.filter((u) => {
+    if (!memberSearchQuery) return true;
+    const label = u.role === "admin" ? "admin" : (u.divisi || "").toLowerCase();
+    return u.name.toLowerCase().includes(memberSearchQuery) || label.includes(memberSearchQuery);
+  });
+
+  grid.innerHTML = filtered
     .map(
       (u) => `
-      <article class="member-card glass-card" onclick="openMemberDetail('${u.id}')">
+      <article class="member-card glass-card" onclick="openMemberDetail('${escapeHtml(u.id)}')">
         <div class="avatar-ring">
-          <img src="${u.avatar}" alt="${u.name}" />
+          <img src="${escapeHtml(u.avatar)}" alt="${escapeHtml(u.name)}" />
         </div>
-        <span class="role-badge">${u.role === "admin" ? "Admin" : u.divisi}</span>
-        <h4>${u.name}</h4>
-        <p class="muted-sm">${u.bio || "Anggota Pondok Pesantren Online Asy-Syura"}</p>
+        <span class="role-badge">${escapeHtml(u.role === "admin" ? "Admin" : u.divisi)}</span>
+        <h4>${escapeHtml(u.name)}</h4>
+        <p class="muted-sm">${escapeHtml(u.bio || "Anggota Pondok Pesantren Online Asy-Syura")}</p>
         <span class="tap-hint">Tap untuk perkenalan & Instagram →</span>
       </article>
     `
@@ -588,8 +674,9 @@ window.openMemberDetail = (userId) => {
   document.getElementById("detail-name").textContent = u.name;
   document.getElementById("detail-bio").textContent = u.bio || "Anggota Asy-Syura.";
   const igBtn = document.getElementById("detail-ig-link");
-  const cleanIg = u.ig && u.ig.startsWith("http") ? u.ig : `https://instagram.com/${(u.ig || "").replace("@", "")}`;
-  igBtn.href = cleanIg || "https://instagram.com";
+  const rawIg = (u.ig || "").trim();
+  const cleanIg = isSafeUrl(rawIg) ? rawIg : `https://instagram.com/${rawIg.replace(/^@/, "")}`;
+  igBtn.href = isSafeUrl(cleanIg) ? cleanIg : "https://instagram.com";
   document.getElementById("member-detail-modal").classList.remove("hidden");
 };
 
@@ -644,6 +731,12 @@ document.getElementById("profile-settings-form").addEventListener("submit", asyn
 // AGENDA RUTINAN & PERABSENSIAN
 // =========================================================================
 let tempAbsensiProof = "";
+let currentAttStatusFilter = "all";
+
+document.getElementById("attendance-status-filter").addEventListener("change", (e) => {
+  currentAttStatusFilter = e.target.value;
+  renderAttendances();
+});
 
 function renderAgendas() {
   const isAdmin = state.currentUser?.role === "admin";
@@ -655,11 +748,11 @@ function renderAgendas() {
       (ag) => `
       <div class="agenda-card glass-card">
         <div>
-          <div class="agenda-meta">${ag.time} • ${ag.speaker}</div>
-          <h4>${ag.title}</h4>
-          <p class="muted-sm mt-1">${ag.announcement}</p>
+          <div class="agenda-meta">${escapeHtml(ag.time)} • ${escapeHtml(ag.speaker)}</div>
+          <h4>${escapeHtml(ag.title)}</h4>
+          <p class="muted-sm mt-1">${escapeHtml(ag.announcement)}</p>
         </div>
-        <button class="btn-primary" onclick="handleOpenAbsensi('${ag.id}', '${ag.title.replace(/'/g, "\\'")}')">
+        <button class="btn-primary" onclick="handleOpenAbsensi('${escapeHtml(ag.id)}', '${escapeHtml(ag.title).replace(/'/g, "\\'")}')">
           <i data-lucide="camera"></i> Absen & Lampirkan Bukti
         </button>
       </div>
@@ -762,12 +855,17 @@ function renderAttendances() {
     ? "Mode Admin: Setujui atau tolak bukti screenshot absensi member."
     : "Status absensi akan diverifikasi oleh admin.";
 
-  if (state.attendances.length === 0) {
-    container.innerHTML = `<p class="muted-sm">Belum ada data absensi masuk.</p>`;
+  const filtered =
+    currentAttStatusFilter === "all"
+      ? state.attendances
+      : state.attendances.filter((a) => a.status === currentAttStatusFilter);
+
+  if (filtered.length === 0) {
+    container.innerHTML = `<p class="muted-sm">Belum ada data absensi untuk filter ini.</p>`;
     return;
   }
 
-  container.innerHTML = state.attendances
+  container.innerHTML = filtered
     .map((a) => {
       const badgeClass =
         a.status === "approved"
@@ -785,17 +883,17 @@ function renderAttendances() {
       return `
         <div class="att-item">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <strong>${a.userName}</strong>
+            <strong>${escapeHtml(a.userName)}</strong>
             <span class="status-pill ${badgeClass}">${labelStatus}</span>
           </div>
-          <small class="muted-sm">${a.agendaTitle} • ${a.submittedAt}</small>
-          <img src="${a.proofImage}" alt="Bukti Screenshot" class="att-proof-img" onclick="openLightboxImg('${a.proofImage}', '${a.userName} - ${a.agendaTitle}')" />
-          <p class="muted-sm">${a.note || "-"}</p>
+          <small class="muted-sm">${escapeHtml(a.agendaTitle)} • ${escapeHtml(a.submittedAt)}</small>
+          <img src="${escapeHtml(a.proofImage)}" alt="Bukti Screenshot" class="att-proof-img" onclick="openLightboxImg('${escapeHtml(a.proofImage)}', '${escapeHtml(a.userName)} - ${escapeHtml(a.agendaTitle)}')" />
+          <p class="muted-sm">${escapeHtml(a.note || "-")}</p>
           ${
             isAdmin && a.status === "pending"
               ? `<div style="display:flex;gap:8px;margin-top:8px;">
-                  <button class="btn-sm btn-approve" onclick="decideAttendance('${a.id}', 'approved')">Setujui</button>
-                  <button class="btn-sm btn-reject" onclick="decideAttendance('${a.id}', 'rejected')">Tolak</button>
+                  <button class="btn-sm btn-approve" onclick="decideAttendance('${escapeHtml(a.id)}', 'approved')">Setujui</button>
+                  <button class="btn-sm btn-reject" onclick="decideAttendance('${escapeHtml(a.id)}', 'rejected')">Tolak</button>
                 </div>`
               : ""
           }
@@ -833,17 +931,17 @@ function renderGallery() {
     .map(
       (d) => `
       <article class="doc-card glass-card">
-        <div class="doc-thumb" onclick="openLightboxImg('${d.imageUrl}', '${d.title.replace(/'/g, "\\'")}')">
-          <span class="doc-category">${d.type}</span>
-          <img src="${d.imageUrl}" alt="${d.title}" loading="lazy" />
+        <div class="doc-thumb" onclick="openLightboxImg('${escapeHtml(d.imageUrl)}', '${escapeHtml(d.title).replace(/'/g, "\\'")}')">
+          <span class="doc-category">${escapeHtml(d.type)}</span>
+          <img src="${escapeHtml(d.imageUrl)}" alt="${escapeHtml(d.title)}" loading="lazy" />
         </div>
         <div class="doc-body">
-          <small class="agenda-meta">${d.date}</small>
-          <h4>${d.title}</h4>
-          <p class="muted-sm mt-1" style="flex:1;">${d.desc || ""}</p>
+          <small class="agenda-meta">${escapeHtml(d.date)}</small>
+          <h4>${escapeHtml(d.title)}</h4>
+          <p class="muted-sm mt-1" style="flex:1;">${escapeHtml(d.desc || "")}</p>
           ${
             isAdmin
-              ? `<button class="btn-sm btn-danger mt-1" onclick="deleteDocument('${d.id}')">Hapus Dokumen</button>`
+              ? `<button class="btn-sm btn-danger mt-1" onclick="deleteDocument('${escapeHtml(d.id)}')">Hapus Dokumen</button>`
               : ""
           }
         </div>
@@ -916,7 +1014,7 @@ document.querySelectorAll(".filter-btn").forEach((btn) => {
 });
 
 // =========================================================================
-// MENU ACARA SEDEKAH (QR & BANK DIISI ADMIN)
+// MENU ACARA SEDEKAH (QR & BANK DIISI ADMIN + SALIN REKENING)
 // =========================================================================
 let tempSedekahQr = "";
 
@@ -930,32 +1028,47 @@ function renderSedekah() {
   container.innerHTML = `
     <div class="glass-card sedekah-card qr-box text-center">
       <h4>Scan QR Sedekah</h4>
-      <p class="muted-sm">${s.title}</p>
+      <p class="muted-sm">${escapeHtml(s.title)}</p>
       ${
         s.qrImage
-          ? `<img src="${s.qrImage}" alt="QR Sedekah" onclick="openLightboxImg('${s.qrImage}', 'QR Sedekah Asy-Syura')" />`
+          ? `<img src="${escapeHtml(s.qrImage)}" alt="QR Sedekah" onclick="openLightboxImg('${escapeHtml(s.qrImage)}', 'QR Sedekah Asy-Syura')" />`
           : `<p class="muted-sm mt-2">QR belum diunggah oleh admin.</p>`
       }
     </div>
     <div class="glass-card sedekah-card">
       <h4>Rekening Transfer Sedekah</h4>
       <div class="bank-item">
-        <strong>${s.bank1Name}</strong>
-        <div class="rekening-num">${s.bank1Num}</div>
-        <small class="muted-sm">a.n. ${s.bank1Holder}</small>
+        <div class="bank-top">
+          <strong>${escapeHtml(s.bank1Name)}</strong>
+          <button class="btn-sm btn-outline-gold" onclick="copyTextValue('${escapeHtml(s.bank1Num)}')">Salin</button>
+        </div>
+        <div class="rekening-num">${escapeHtml(s.bank1Num)}</div>
+        <small class="muted-sm">a.n. ${escapeHtml(s.bank1Holder)}</small>
       </div>
       ${
         s.bank2Name && s.bank2Num
           ? `<div class="bank-item">
-              <strong>${s.bank2Name}</strong>
-              <div class="rekening-num">${s.bank2Num}</div>
-              <small class="muted-sm">a.n. ${s.bank2Holder || "-"}</small>
+              <div class="bank-top">
+                <strong>${escapeHtml(s.bank2Name)}</strong>
+                <button class="btn-sm btn-outline-gold" onclick="copyTextValue('${escapeHtml(s.bank2Num)}')">Salin</button>
+              </div>
+              <div class="rekening-num">${escapeHtml(s.bank2Num)}</div>
+              <small class="muted-sm">a.n. ${escapeHtml(s.bank2Holder || "-")}</small>
             </div>`
           : ""
       }
     </div>
   `;
 }
+
+window.copyTextValue = async (val) => {
+  try {
+    await navigator.clipboard.writeText(val);
+    alert(`Nomor rekening ${val} berhasil disalin.`);
+  } catch {
+    prompt("Salin nomor rekening:", val);
+  }
+};
 
 document.getElementById("admin-edit-sedekah-btn").addEventListener("click", () => {
   if (state.currentUser?.role !== "admin") return;
@@ -1029,11 +1142,11 @@ function renderAdminDashboard() {
         const acc = r.account || r.email;
         return `
           <div class="req-item">
-            <strong>${r.name}</strong> (${acc})
-            <div class="muted-sm">Waktu: ${r.requestedAt} • Status: ${r.status}</div>
+            <strong>${escapeHtml(r.name)}</strong> (${escapeHtml(acc)})
+            <div class="muted-sm">Waktu: ${escapeHtml(r.requestedAt)} • Status: ${escapeHtml(r.status)}</div>
             ${
               r.status === "pending"
-                ? `<button class="btn-sm btn-approve mt-1" onclick="approveUnlockRequest('${r.id}', '${acc.replace(/'/g, "\\'")}')">
+                ? `<button class="btn-sm btn-approve mt-1" onclick="approveUnlockRequest('${escapeHtml(r.id)}', '${escapeHtml(acc).replace(/'/g, "\\'")}')">
                     Setujui Reset Sandi (Tanpa Sandi Lama)
                   </button>`
                 : `<span class="status-pill status-approved mt-1">Disetujui</span>`
@@ -1049,11 +1162,11 @@ function renderAdminDashboard() {
     .map(
       (u) => `
       <div class="user-row-card">
-        <strong>${u.name}</strong> <span class="role-badge">${u.role === "admin" ? "Admin" : u.divisi}</span>
-        <div class="muted-sm">${u.phone || u.email}</div>
-        <div class="mt-1">Divisi: <strong>${u.divisi}</strong></div>
+        <strong>${escapeHtml(u.name)}</strong> <span class="role-badge">${escapeHtml(u.role === "admin" ? "Admin" : u.divisi)}</span>
+        <div class="muted-sm">${escapeHtml(u.phone || u.email)}</div>
+        <div class="mt-1">Divisi: <strong>${escapeHtml(u.divisi)}</strong></div>
         <div class="muted-sm">Status: ${u.locked ? "Terkunci (>4x gagal)" : "Aktif"}</div>
-        <button class="btn-sm btn-outline-gold mt-1" onclick="adminChangeDivision('${u.id}')">Ubah Label Divisi</button>
+        <button class="btn-sm btn-outline-gold mt-1" onclick="adminChangeDivision('${escapeHtml(u.id)}')">Ubah Label Divisi</button>
       </div>
     `
     )
@@ -1084,7 +1197,7 @@ document.getElementById("create-member-form").addEventListener("submit", async (
     name,
     email: normalizedEmail,
     phone: isEmail ? "" : contact,
-    password: btoa(rawPass),
+    passwordHash: await hashPassword(rawPass),
     role: "member",
     divisi,
     ig: ig || "https://instagram.com",
