@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pondok Pesantren Online Asy-Syura</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  <!-- Canvas Three.js 3D Background -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-brand">
+      <span class="arabic-badge">الشورى</span>
+      <div>
+        <h1>Asy-Syura</h1>
+        <small>Pesantren Digital & Kajian Rutin</small>
+      </div>
+    </div>
+    <div class="nav-links" id="nav-links">
+      <a href="#beranda">Beranda</a>
+      <a href="#moto">Moto & Visi</a>
+      <a href="#struktur">Pengurus</a>
+      <a href="#dokumentasi">Dokumentasi</a>
+      <button class="btn-upload-trigger" id="open-upload-modal">
+        <i data-lucide="plus-circle"></i> Upload Kajian
+      </button>
+    </div>
+    <button class="menu-toggle" id="menu-toggle" aria-label="Menu">
+      <i data-lucide="menu"></i>
+    </button>
+  </nav>
+
+  <!-- Hero Section -->
+  <header id="beranda" class="hero">
+    <div class="hero-content reveal">
+      <p class="bismillah">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم</p>
+      <span class="pill">Komunitas Online Asy-Syura</span>
+      <h2>Menghidupkan Tradisi Keilmuan Islam di Era Digital</h2>
+      <p class="hero-desc">
+        Ruang ngaji daring, musyawarah keilmuan, dan syiar Islam rahmatan lil 'alamin yang dapat diakses kapan saja dan dari mana saja.
+      </p>
+      <div class="hero-actions">
+        <a href="#dokumentasi" class="btn-primary">Lihat Dokumentasi Kajian</a>
+        <a href="#struktur" class="btn-secondary">Kenali Pengurus</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Moto & Prinsip Section -->
+  <section id="moto" class="section">
+    <div class="section-header reveal">
+      <span class="section-tag">Landasan Gerak</span>
+      <h3>Moto & Nilai Utama Asy-Syura</h3>
+    </div>
+
+    <div class="moto-banner glass-card reveal">
+      <div class="moto-quote">“</div>
+      <blockquote>
+        "Al-Muhafazhatu 'alal Qadimis Shalih wal Akhdzu bil Jadidil Ashlah"
+      </blockquote>
+      <p class="moto-meaning">
+        Memelihara tradisi keilmuan klasik yang baik, serta mengambil inovasi digital baru yang lebih maslahat.
+      </p>
+    </div>
+
+    <div class="grid-3">
+      <div class="feature-card glass-card reveal">
+        <div class="icon-box"><i data-lucide="book-open"></i></div>
+        <h4>Sanad Keilmuan Jelas</h4>
+        <p>Kajian kitab kuning dan tematik dibimbing langsung oleh asatidz dengan rujukan muktabar.</p>
+      </div>
+      <div class="feature-card glass-card reveal">
+        <div class="icon-box"><i data-lucide="users"></i></div>
+        <h4>Budaya Syura</h4>
+        <p>Mengedepankan musyawarah, adab berdiskusi, dan ukhuwah antar santri daring.</p>
+      </div>
+      <div class="feature-card glass-card reveal">
+        <div class="icon-box"><i data-lucide="globe"></i></div>
+        <h4>Akses Tanpa Batas</h4>
+        <p>Belajar agama tetap berjalan di sela kesibukan kerja dan aktivitas harian santri.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Struktur Pengurus Section -->
+  <section id="struktur" class="section">
+    <div class="section-header reveal">
+      <span class="section-tag">Khidmah & Amanah</span>
+      <h3>Struktur Pengurus Pondok</h3>
+      <p>Khidmah bersama dalam mengelola majelis ilmu dan kegiatan santri online.</p>
+    </div>
+
+    <div class="org-tree">
+      <!-- Pimpinan / Pengasuh -->
+      <div class="org-level top-level reveal">
+        <div class="member-card glass-card highlight-gold">
+          <div class="avatar-ring">
+            <img src="https://api.dicebear.com/7.x/initials/svg?seed=PA&backgroundColor=064e3b&textColor=fbbf24" alt="Pengasuh">
+          </div>
+          <span class="role-badge">Pengasuh & Pembina</span>
+          <h4>Dewan Masyayikh Asy-Syura</h4>
+          <p>Penanggung Jawab Kurikulum & Sanad Kajian</p>
+        </div>
+      </div>
+
+      <!-- Pengurus Inti -->
+      <div class="org-level mid-level">
+        <div class="member-card glass-card reveal">
+          <div class="avatar-ring">
+            <img src="https://api.dicebear.com/7.x/initials/svg?seed=KL&backgroundColor=065f46&textColor=ffffff" alt="Ketua">
+          </div>
+          <span class="role-badge">Ketua Lurah Pondok</span>
+          <h4>Ust. Ahmad Fauzi</h4>
+          <p>Koordinator Umum & Program Kajian</p>
+        </div>
+
+        <div class="member-card glass-card reveal">
+          <div class="avatar-ring">
+            <img src="https://api.dicebear.com/7.x/initials/svg?seed=SK&backgroundColor=065f46&textColor=ffffff" alt="Sekretaris">
+          </div>
+          <span class="role-badge">Sekretaris & Admin</span>
+          <h4>Annisa Azizah</h4>
+          <p>Administrasi Santri & Jadwal Rutinan</p>
+        </div>
+
+        <div class="member-card glass-card reveal">
+          <div class="avatar-ring">
+            <img src="https://api.dicebear.com/7.x/initials/svg?seed=MD&backgroundColor=065f46&textColor=ffffff" alt="Media">
+          </div>
+          <span class="role-badge">Divisi Media & Syiar</span>
+          <h4>Tim Kreatif Asy-Syura</h4>
+          <p>Dokumentasi, Desain Flyer & Publikasi</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Dokumentasi Kajian Rutinan Section -->
+  <section id="dokumentasi" class="section">
+    <div class="section-header-flex reveal">
+      <div>
+        <span class="section-tag">Arsip Majelis</span>
+        <h3>Dokumentasi Kajian Rutinan</h3>
+      </div>
+      <button class="btn-primary" id="open-upload-modal-2">
+        <i data-lucide="upload"></i> Tambah Dokumentasi
+      </button>
+    </div>
+
+    <!-- Filter Kategori -->
+    <div class="filter-bar reveal">
+      <button class="filter-btn active" data-filter="all">Semua</button>
+      <button class="filter-btn" data-filter="Kajian Umum">Kajian Umum</button>
+      <button class="filter-btn" data-filter="Kitab Kuning">Kitab Kuning</button>
+      <button class="filter-btn" data-filter="Musyawarah">Musyawarah</button>
+    </div>
+
+    <!-- Grid Galeri Dinamis dari Backend -->
+    <div id="gallery-container" class="gallery-grid">
+      <div class="loading-state">Memuat arsip dokumentasi kajian...</div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-content">
+      <h4>Pondok Pesantren Online Asy-Syura</h4>
+      <p>Berilmu, Beradab, dan Bermusyawarah dalam Cahaya Sunnah.</p>
+      <small>&copy; 2026 Komunitas Online Asy-Syura. All rights reserved.</small>
+    </div>
+  </footer>
+
+  <!-- Modal Upload Dokumentasi (Backend Interface) -->
+  <div id="upload-modal" class="modal-backdrop hidden">
+    <div class="modal-box glass-card">
+      <div class="modal-header">
+        <h4>Upload Dokumentasi Kajian</h4>
+        <button id="close-upload-modal" class="close-btn"><i data-lucide="x"></i></button>
+      </div>
+      <form id="upload-form">
+        <div class="form-group">
+          <label>Kode Akses Pengurus (PIN)</label>
+          <input type="password" id="admin-pin" placeholder="Masukkan PIN Pengurus (Default: 1234)" required />
+        </div>
+        <div class="form-group">
+          <label>Judul Kajian</label>
+          <input type="text" id="kajian-title" placeholder="Contoh: Kajian Umum Kitab Nashaihul Ibad" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Pemateri</label>
+            <input type="text" id="kajian-speaker" placeholder="Nama Ustadz / Ustadzah" required />
+          </div>
+          <div class="form-group">
+            <label>Kategori</label>
+            <select id="kajian-category">
+              <option value="Kajian Umum">Kajian Umum</option>
+              <option value="Kitab Kuning">Kitab Kuning</option>
+              <option value="Musyawarah">Musyawarah</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Tanggal Pelaksanaan</label>
+          <input type="date" id="kajian-date" required />
+        </div>
+        <div class="form-group">
+          <label>Pilih Foto Dokumentasi / Flyer</label>
+          <input type="file" id="kajian-image" accept="image/*" required />
+          <div id="image-preview-box" class="preview-box hidden">
+            <img id="image-preview" src="" alt="Preview" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Ringkasan / Catatan Singkat</label>
+          <textarea id="kajian-desc" rows="3" placeholder="Intisari kajian atau keterangan majelis..."></textarea>
+        </div>
+        <button type="submit" id="submit-btn" class="btn-primary full-width">
+          Simpan & Publikasikan
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Lightbox Preview Gambar -->
+  <div id="lightbox" class="modal-backdrop hidden">
+    <div class="lightbox-content">
+      <button id="close-lightbox" class="close-btn"><i data-lucide="x"></i></button>
+      <img id="lightbox-img" src="" alt="Detail Kajian" />
+      <div class="lightbox-caption">
+        <h4 id="lightbox-title"></h4>
+        <p id="lightbox-meta"></p>
+      </div>
+    </div>
+  </div>
+
+  <script src="three-bg.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
