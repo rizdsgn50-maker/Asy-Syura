@@ -15,9 +15,26 @@
   <canvas id="bg-canvas"></canvas>
   <div id="ambient-glow" class="ambient-glow"></div>
 
-  <!-- Navbar: Logo Pojok Kiri + 3 Menu Utama (+ Menu 4 Peran) + Troli Shop + Lonceng + Garis 3 -->
+  <!-- Overlay Loading Singkat Antar-Menu (Morph) -->
+  <div id="menu-transition-loader" class="menu-loader hidden">
+    <div class="glass-card loader-pill">
+      <span class="loader-dot"></span>
+      <span>Memuat...</span>
+    </div>
+  </div>
+
+  <!-- Overlay Animasi Lafaz Arab Saat Login -->
+  <div id="arabic-login-splash" class="arabic-splash hidden">
+    <div class="glass-card arabic-splash-box">
+      <p class="arabic-calligraphy">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم</p>
+      <p class="arabic-welcome">أَهْلًا وَسَهْلًا بِكُمْ فِي أَسْيَى شُورَى</p>
+      <small class="muted-sm">Menyiapkan ruang majelis Asy-Syura...</small>
+    </div>
+  </div>
+
+  <!-- Navbar -->
   <nav class="navbar">
-    <div class="nav-brand">
+    <div class="nav-brand brand-home-trigger" onclick="handleBrandClick()" title="Kembali ke Menu Utama Asy-Syura">
       <img src="./logo asy-syura.png" alt="Logo Asy-Syura" class="brand-logo-img" />
       <div>
         <h1>Asy-Syura</h1>
@@ -42,7 +59,8 @@
     </div>
 
     <div class="nav-right-icons">
-      <button class="icon-btn" id="open-shop-btn" title="Shop Kostumisasi" onclick="openShopModal()">
+      <!-- Icon Troli Shop Hanya Muncul Setelah Login -->
+      <button class="icon-btn hidden" id="open-shop-btn" title="Shop Kostumisasi" onclick="openShopModal()">
         <i data-lucide="shopping-cart"></i>
       </button>
 
@@ -58,7 +76,7 @@
   </nav>
 
   <!-- ===================================================================== -->
-  <!-- MENU 1: PENGUMUMAN & PENGENALAN ASY-SYURA                             -->
+  <!-- MENU 1: MENU UTAMA (PENGUMUMAN, SOSMED RESMI, POSTER DOKUMENTASI, SEDEKAH) -->
   <!-- ===================================================================== -->
   <main id="tab-menu-1" class="tab-view morph-enter">
     <header id="beranda" class="hero">
@@ -71,8 +89,14 @@
           Majelis kajian daring, musyawarah keilmuan, presensi terenkripsi Sabtu 20.00 WIB, dan syiar Islam yang terstruktur.
         </p>
         <div class="hero-actions">
-          <button class="btn-primary" onclick="switchMainTab('menu-2')">Lihat Agenda, Absensi & Divisi</button>
+          <button class="btn-primary" onclick="switchMainTab('menu-2')">Lihat Agenda & Divisi</button>
           <a href="#sedekah-section" class="btn-secondary">Salurkan Sedekah</a>
+          <a id="official-ig-btn" href="https://instagram.com" target="_blank" rel="noopener noreferrer" class="btn-outline-gold">
+            <i data-lucide="instagram"></i> Instagram Resmi Asy-Syura
+          </a>
+          <a id="admin-wa-join-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary">
+            <i data-lucide="message-square"></i> Gabung WhatsApp Admin
+          </a>
         </div>
       </div>
     </header>
@@ -88,6 +112,16 @@
         </div>
         <div id="announcement-board"></div>
       </div>
+    </section>
+
+    <!-- Dokumentasi Poster Acara di Menu Utama (Terbuka untuk Umum, Hanya Dilihat) -->
+    <section class="section">
+      <div class="section-header">
+        <span class="section-tag">Dokumentasi Publik</span>
+        <h3>Poster Dokumentasi Acara Asy-Syura</h3>
+        <p>Dapat dilihat oleh umum tanpa login (mode tampilan saja, tanpa unduhan).</p>
+      </div>
+      <div id="public-poster-gallery" class="poster-gallery-grid"></div>
     </section>
 
     <section class="section">
@@ -119,8 +153,8 @@
         </div>
         <div class="feature-card glass-card">
           <div class="icon-box"><i data-lucide="award"></i></div>
-          <h4>Poin, Level & Kostumisasi</h4>
-          <p>Ikuti kajian Sabtu 20.00 WIB atau konfirmasi sedekah untuk menambah poin, progres level, dan item Shop.</p>
+          <h4>Poin, Pin & Item Langka</h4>
+          <p>Dapatkan +20 poin saat absen atau kritik/saran di-ACC untuk koleksi pin dan item langka Shop.</p>
         </div>
       </div>
     </section>
@@ -133,7 +167,7 @@
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn-outline-gold" onclick="confirmSedekahToPengurus()">
-            <i data-lucide="check-circle"></i> Konfirmasi Scan QR ke Pengurus
+            <i data-lucide="send"></i> Konfirmasi ke Pengurus
           </button>
           <button id="admin-edit-sedekah-btn" class="btn-outline-gold hidden" onclick="openSedekahModal()">
             <i data-lucide="edit-3"></i> Atur QR & Bank
@@ -145,13 +179,13 @@
   </main>
 
   <!-- ===================================================================== -->
-  <!-- MENU 2: MENU MEMBER (STRUKTUR POHON, AGENDA, ABSENSI, IZIN, ARSIP, CHAT) -->
+  <!-- MENU 2: MENU MEMBER (STRUKTUR, AGENDA, ABSENSI PRIVAT, ARSIP, CHAT)   -->
   <!-- ===================================================================== -->
   <section id="tab-menu-2" class="tab-view section hidden morph-enter">
     <div class="section-header">
       <span class="section-tag">Struktur & Aktivitas Majelis</span>
       <h3>Menu Member & Divisi Asy-Syura</h3>
-      <p>Klik nama atau kartu anggota mana pun untuk membuka beranda profil & media sosialnya.</p>
+      <p>Klik kartu anggota mana pun untuk membuka beranda profil & media sosialnya.</p>
     </div>
 
     <div class="glass-card panel-box">
@@ -194,11 +228,11 @@
     <div class="mt-2">
       <div class="section-header-flex">
         <div>
-          <h4>Agenda Kajian Rutinan, Absensi & Pengajuan Izin</h4>
-          <small class="muted-sm">Absen Sabtu 20.00 WIB menambah +10 poin & progres level. Izin/cuti tidak menambah poin.</small>
+          <h4>Agenda Kajian Rutinan & Absensi</h4>
+          <small class="muted-sm">Menu absen hanya tampil & bisa diakses setelah login. ACC absen memberi +20 poin.</small>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn-outline-gold" onclick="openLeaveModal()">
+          <button id="member-leave-btn" class="btn-outline-gold hidden" onclick="openLeaveModal()">
             <i data-lucide="file-clock"></i> Ajukan Izin / Cuti
           </button>
           <button id="divisi-acara-add-agenda-btn" class="btn-primary hidden" onclick="openAgendaModal()">
@@ -209,9 +243,13 @@
 
       <div id="agenda-list" class="agenda-list"></div>
 
-      <div class="glass-card panel-box mt-1">
+      <!-- Rekap Absensi & Izin Privat Per Akun (Tampil Setelah Login) -->
+      <div id="personal-attendance-section" class="glass-card panel-box mt-1 hidden">
         <div class="panel-header">
-          <h4><i data-lucide="shield-check"></i> Rekap Absensi (Terenkripsi) & Pengajuan Izin</h4>
+          <div>
+            <h4><i data-lucide="shield-check"></i> Rekap Absensi & Pengajuan Izin Akun Anda</h4>
+            <small class="muted-sm">Hanya menampilkan catatan milik akun yang sedang login.</small>
+          </div>
           <select id="attendance-status-filter" class="compact-select">
             <option value="all">Semua Status</option>
             <option value="pending">Menunggu ACC</option>
@@ -254,12 +292,12 @@
       </div>
     </div>
 
-    <!-- Chat Grup Permanen + Hapus Pesan oleh Akun Ghost -->
-    <div class="glass-card panel-box mt-2">
+    <!-- Chat Grup: Hanya Terlihat & Bisa Dikirim oleh Akun yang Sudah Login -->
+    <div id="group-chat-section" class="glass-card panel-box mt-2 hidden">
       <div class="panel-header">
         <div>
           <h4><i data-lucide="message-circle"></i> Chat Grup Asy-Syura</h4>
-          <small class="muted-sm">Pesan tersimpan permanen meski di-refresh atau log out.</small>
+          <small class="muted-sm">Khusus member/akun terdaftar yang sedang login. Pesan tersimpan permanen.</small>
         </div>
       </div>
       <div id="group-chat-messages" class="chat-messages"></div>
@@ -271,21 +309,20 @@
   </section>
 
   <!-- ===================================================================== -->
-  <!-- MENU 3: MENU SETTING AKUN (ALA FACEBOOK + ITEM TERPASANG + KOTAK SARAN) -->
+  <!-- MENU 3: SETTING AKUN (ALA FACEBOOK + PIN & ITEM + KRITIK/SARAN LOGIN) -->
   <!-- ===================================================================== -->
   <section id="tab-menu-3" class="tab-view section hidden morph-enter">
     <div class="section-header">
       <span class="section-tag">Profil & Preferensi</span>
-      <h3>Pengaturan Akun & Kotak Saran</h3>
+      <h3>Pengaturan Akun & Kritik/Saran</h3>
     </div>
 
     <div id="setting-guest-notice" class="glass-card panel-box text-center">
-      <p class="muted-sm">Silakan masuk ke akun Anda terlebih dahulu untuk mengatur profil, item terpasang, dan kotak saran.</p>
-      <button class="btn-primary mt-1" onclick="openAuthModal()">Masuk Akun</button>
+      <p class="muted-sm">Silakan login ke akun Anda terlebih dahulu untuk mengatur profil, pin/item, dan kritik/saran.</p>
+      <button class="btn-primary mt-1" onclick="openLoginPromptGlass()">Masuk Akun</button>
     </div>
 
     <div id="setting-authenticated-wrap" class="grid-2 hidden">
-      <!-- Kartu Profil Ala Facebook: Tap Foto Profil, Tap Nama, Bio di Bawah Foto -->
       <div class="glass-card panel-box fb-profile-card">
         <div class="fb-avatar-container">
           <div id="fb-avatar-ring" class="fb-avatar-ring" onclick="toggleFbPhotoMenu(event)">
@@ -301,10 +338,14 @@
           <input type="file" id="fb-photo-file-input" accept="image/*" class="hidden" />
         </div>
 
-        <div class="fb-name-row mt-1">
-          <h3 id="fb-display-name" class="fb-clickable-name" onclick="openFbNameEditor()"></h3>
-          <button type="button" class="btn-sm btn-outline-gold" onclick="openFbNameEditor()">Edit Nama</button>
+        <div class="fb-name-stack mt-1">
+          <div class="fb-name-row">
+            <h3 id="fb-display-name" class="fb-clickable-name" onclick="openFbNameEditor()"></h3>
+            <button type="button" class="btn-sm btn-outline-gold" onclick="openFbNameEditor()">Edit Nama</button>
+          </div>
+          <div id="fb-equipped-pin" class="equipped-pin-sub"></div>
         </div>
+
         <div id="fb-name-editor" class="fb-name-editor hidden mt-1">
           <input type="text" id="fb-name-input" />
           <div style="display:flex;gap:8px;margin-top:6px;">
@@ -346,26 +387,25 @@
         </div>
       </div>
 
-      <!-- Item Milik Akun (Pasang / Lepas Merah) + Kotak Saran -->
       <div class="glass-card panel-box">
-        <h4><i data-lucide="sparkles"></i> Item Tersimpan di Akun</h4>
+        <h4><i data-lucide="sparkles"></i> Pin / Lencana & Item Tersimpan</h4>
         <p class="muted-sm">Hanya 1 item sejenis yang aktif bersamaan. Klik "Lepas" (merah) untuk melepas atau "Pasang" untuk memasang.</p>
         <div id="owned-items-panel" class="mt-1"></div>
 
         <hr class="divider-line" />
 
-        <h4><i data-lucide="send"></i> Kotak Saran</h4>
-        <p class="muted-sm">Kirim saran Anda; rekap PDF tersedia bagi Pengurus, CEO/Founder, dan Akun Ghost.</p>
+        <h4><i data-lucide="send"></i> Kotak Kritik & Saran (+20 Poin Jika Di-ACC)</h4>
+        <p class="muted-sm">Kirim kritik/saran Anda; jika di-ACC Pengurus/CEO/Ghost Anda mendapat +20 poin.</p>
         <form id="suggestion-form" class="mt-1">
           <div class="form-group">
-            <label>Judul Saran</label>
+            <label>Judul Kritik / Saran</label>
             <input type="text" id="suggestion-title" required />
           </div>
           <div class="form-group">
-            <label>Isi Saran</label>
+            <label>Isi Kritik / Saran</label>
             <textarea id="suggestion-body" rows="3" required></textarea>
           </div>
-          <button type="submit" class="btn-outline-gold full-width">Kirim Saran</button>
+          <button type="submit" class="btn-outline-gold full-width">Kirim Kritik / Saran</button>
         </form>
       </div>
     </div>
@@ -387,10 +427,10 @@
       </div>
 
       <div id="suggestions-pdf-panel" class="glass-card panel-box hidden">
-        <h4><i data-lucide="file-down"></i> Rekap Kotak Saran (Ekspor PDF)</h4>
+        <h4><i data-lucide="file-down"></i> Moderasi Kritik/Saran (+20 Poin) & Ekspor PDF</h4>
         <div id="suggestions-list-preview" class="requests-list"></div>
         <button type="button" id="download-suggestions-pdf-btn" class="btn-primary full-width mt-1">
-          Unduh Semua Saran ke PDF
+          Unduh Semua Kritik/Saran ke PDF
         </button>
       </div>
 
@@ -436,8 +476,12 @@
             <input type="text" id="pm-username" placeholder="@username" required />
           </div>
           <div class="form-group">
-            <label>Email atau Nomor HP</label>
-            <input type="text" id="pm-contact" required />
+            <label>Nomor HP (Wajib Unik — 1 Nomor 1 Akun)</label>
+            <input type="text" id="pm-phone" placeholder="08xxxxxxxxxx" required />
+          </div>
+          <div class="form-group">
+            <label>Email (Opsional)</label>
+            <input type="email" id="pm-email" placeholder="nama@email.com" />
           </div>
           <div class="form-group">
             <label>Kata Sandi Awal</label>
@@ -485,7 +529,7 @@
     </div>
 
     <div id="user-management-panel" class="glass-card panel-box mt-2 hidden">
-      <h4><i data-lucide="users"></i> Manajemen Akun & Label</h4>
+      <h4><i data-lucide="users"></i> Manajemen Akun, Nomor & Label</h4>
       <div id="registered-users-list" class="users-table-wrap"></div>
     </div>
   </section>
@@ -497,18 +541,32 @@
   </footer>
 
   <!-- ===================================================================== -->
-  <!-- MODALS: SHOP + PREVIEW, LOGIN, BERANDA PROFIL ANGGOTA, NOTIF, DLL     -->
+  <!-- MODALS                                                                -->
   <!-- ===================================================================== -->
 
-  <!-- Modal Shop Kostumisasi (Terpisah dari Setting Akun) -->
+  <!-- Popup Ajakan Login Glassmorph + Morph (Login / Nanti) -->
+  <div id="login-prompt-modal" class="modal-backdrop hidden">
+    <div class="modal-box glass-card glass-confirm-box text-center">
+      <h4>Masuk Terlebih Dahulu</h4>
+      <p id="login-prompt-message" class="muted-sm mt-1">
+        Fitur ini memerlukan akun Asy-Syura. Silakan login atau pilih nanti untuk tetap menjelajah.
+      </p>
+      <div style="display:flex;gap:10px;margin-top:1.1rem;">
+        <button type="button" id="login-prompt-go-btn" class="btn-primary full-width">Login</button>
+        <button type="button" id="login-prompt-later-btn" class="btn-secondary full-width">Nanti</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Shop Kostumisasi -->
   <div id="shop-modal" class="modal-backdrop hidden">
     <div class="modal-box glass-card shop-modal-wide">
       <div class="modal-header">
-        <h4><i data-lucide="shopping-cart"></i> Shop Kostumisasi Asy-Syura</h4>
+        <h4><i data-lucide="shopping-cart"></i> Shop Kostumisasi, Pin & Item Langka</h4>
         <button id="close-shop-modal" class="close-btn"><i data-lucide="x"></i></button>
       </div>
       <div class="panel-header mb-1">
-        <small class="muted-sm">Klik item untuk melihat pratinjau langsung sebelum membeli. Item terbeli terkunci permanen.</small>
+        <small class="muted-sm">Klik item untuk pratinjau langsung. Item yang sudah dibeli terkunci permanen.</small>
         <span id="modal-shop-points" class="role-badge">Poin: 0</span>
       </div>
       <div id="modal-shop-grid" class="shop-grid"></div>
@@ -545,7 +603,7 @@
     </div>
   </div>
 
-  <!-- Modal Login (Batas 5x Login & 5x Logout / Hari) -->
+  <!-- Modal Login -->
   <div id="auth-modal" class="modal-backdrop hidden">
     <div class="modal-box glass-card">
       <div class="modal-header">
@@ -554,7 +612,7 @@
       </div>
       <form id="login-form">
         <div class="form-group">
-          <label>Email, Username, atau Nomor HP</label>
+          <label>Nomor HP, Email, atau Username</label>
           <input type="text" id="login-identifier" required />
         </div>
         <div class="form-group">
@@ -598,6 +656,7 @@
         </div>
         <div id="detail-badges"></div>
         <h3 id="detail-name" class="mt-1"></h3>
+        <div id="detail-pin" class="equipped-pin-sub"></div>
         <small id="detail-username" class="muted-sm"></small>
         <p id="detail-bio" class="detail-bio mt-1"></p>
         <a id="detail-ig-link" href="#" target="_blank" rel="noopener noreferrer" class="ig-btn-base full-width mt-1">
@@ -607,7 +666,7 @@
     </div>
   </div>
 
-  <!-- Modal Notifikasi (Selain Pengumuman) -->
+  <!-- Modal Notifikasi -->
   <div id="notif-modal" class="modal-backdrop hidden">
     <div class="modal-box glass-card">
       <div class="modal-header">
@@ -670,7 +729,7 @@
     </div>
   </div>
 
-  <!-- Modal Absensi Terenkripsi -->
+  <!-- Modal Absensi Terenkripsi (+20 Poin) -->
   <div id="absensi-modal" class="modal-backdrop hidden">
     <div class="modal-box glass-card">
       <div class="modal-header">
@@ -694,7 +753,7 @@
           <label>Catatan</label>
           <input type="text" id="absensi-note" />
         </div>
-        <button type="submit" class="btn-primary full-width">Kirim Bukti (+10 Poin & Progres Level)</button>
+        <button type="submit" class="btn-primary full-width">Kirim Bukti (+20 Poin Saat Di-ACC)</button>
       </form>
     </div>
   </div>
@@ -794,11 +853,11 @@
     </div>
   </div>
 
-  <!-- Lightbox -->
+  <!-- Lightbox (Mode Lihat Saja Tanpa Tombol Unduh) -->
   <div id="lightbox" class="modal-backdrop hidden">
     <div class="lightbox-content">
       <button id="close-lightbox" class="close-btn"><i data-lucide="x"></i></button>
-      <img id="lightbox-img" src="" alt="Preview" />
+      <img id="lightbox-img" src="" alt="Preview" class="no-save-img" draggable="false" oncontextmenu="return false;" />
       <p id="lightbox-caption" class="mt-1"></p>
     </div>
   </div>
