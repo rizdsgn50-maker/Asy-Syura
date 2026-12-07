@@ -4,14 +4,13 @@ import {
   collection,
   doc,
   setDoc,
-  addDoc,
   getDocs,
   updateDoc,
   deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // =========================================================================
-// KONFIGURASI FIREBASE (Opsional: isi jika ingin database cloud Firestore)
+// KONFIGURASI OPSIONAL: FIREBASE & GATEWAY KODE KONFIRMASI (EMAIL / WA)
 // =========================================================================
 const firebaseConfig = {
   apiKey: "ISI_API_KEY_KAMU",
@@ -20,6 +19,14 @@ const firebaseConfig = {
   storageBucket: "ISI_PROJECT_ID.appspot.com",
   messagingSenderId: "ISI_SENDER_ID",
   appId: "ISI_APP_ID"
+};
+
+const OTP_GATEWAY_CONFIG = {
+  emailjsPublicKey: "",
+  emailjsServiceId: "",
+  emailjsTemplateId: "",
+  waWebhookUrl: "",
+  waApiToken: ""
 };
 
 const isCloud = firebaseConfig.apiKey !== "ISI_API_KEY_KAMU";
@@ -31,53 +38,35 @@ if (isCloud) {
 
 lucide.createIcons();
 
+// Scroll Reveal
+const revealObserver = new IntersectionObserver(
+  (entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) entry.target.classList.add("active");
+    });
+  },
+  { threshold: 0.1 }
+);
+document.querySelectorAll(".reveal").forEach((el) => revealObserver.observe(el));
+
 // =========================================================================
-// DATA AWAL & STORAGE ABSTRAKSI (Cloud Firestore + LocalStorage)
+// DATA AWAL (AKUN ADMIN DEFAULT: rizdsgn50@gmail.com / AyuVina43)
 // =========================================================================
 const defaultAvatar = (name, bg = "065f46") =>
   `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name)}&backgroundColor=${bg}&textColor=ffffff`;
 
 const initialUsers = [
   {
-    id: "usr-admin-1",
-    name: "Pengurus Inti Asy-Syura",
-    email: "admin@asysyura.id",
-    password: btoa("AsySyura123"),
+    id: "usr-admin-rizky",
+    name: "Admin Asy-Syura",
+    email: "rizdsgn50@gmail.com",
+    phone: "",
+    password: btoa("AyuVina43"),
     role: "admin",
-    divisi: "Admin & Koordinator Majelis",
+    divisi: "Admin",
     ig: "https://instagram.com",
-    bio: "Pengelola utama Pondok Pesantren Online Asy-Syura, verifikasi absensi, dan publikasi majelis.",
+    bio: "Pengelola utama Pondok Pesantren Online Asy-Syura.",
     avatar: defaultAvatar("Admin Asy-Syura", "b45309"),
-    failedAttempts: 0,
-    locked: false,
-    unlockRequested: false,
-    allowDirectReset: false
-  },
-  {
-    id: "usr-member-1",
-    name: "Annisa Azizah",
-    email: "annisa@asysyura.id",
-    password: btoa("Santri123"),
-    role: "member",
-    divisi: "Divisi Acara & Kajian",
-    ig: "https://instagram.com",
-    bio: "Mengkoordinasi rundown kajian rutinan dan dokumentasi majelis online.",
-    avatar: defaultAvatar("Annisa Azizah"),
-    failedAttempts: 0,
-    locked: false,
-    unlockRequested: false,
-    allowDirectReset: false
-  },
-  {
-    id: "usr-member-2",
-    name: "Ahmad Fauzi",
-    email: "fauzi@asysyura.id",
-    password: btoa("Santri123"),
-    role: "member",
-    divisi: "Divisi Editing",
-    ig: "https://instagram.com",
-    bio: "Penyunting flyer, klip kajian, dan materi publikasi digital Asy-Syura.",
-    avatar: defaultAvatar("Ahmad Fauzi"),
     failedAttempts: 0,
     locked: false,
     unlockRequested: false,
@@ -90,8 +79,8 @@ const initialAgendas = [
     id: "ag-1",
     title: "Kajian Rutinan Kitab Nashaihul Ibad",
     time: "Jumat, 19.30 WIB",
-    speaker: "Ustadz Ahmad Fauzi",
-    announcement: "Akan segera digelar Kajian Rutinan Kitab Nashaihul Ibad. Mohon seluruh member login dan melampirkan screenshot absensi."
+    speaker: "Pengurus Asy-Syura",
+    announcement: "Kajian rutinan segera dilaksanakan. Silakan masuk ke akun member dan kirim bukti screenshot absensi."
   }
 ];
 
@@ -101,7 +90,7 @@ const initialDocs = [
     type: "Kajian",
     title: "Dokumentasi Kajian Umum Rutinan",
     date: "2026-12-01",
-    desc: "Majelis kajian rutin membahas adab menuntut ilmu dan keikhlasan dalam bermajelis.",
+    desc: "Majelis kajian rutin membahas adab menuntut ilmu dan keikhlasan bermajelis.",
     imageUrl: "https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?auto=format&fit=crop&w=800&q=80"
   },
   {
@@ -109,7 +98,7 @@ const initialDocs = [
     type: "Musyawarah",
     title: "Musyawarah Pengurus & Divisi Asy-Syura",
     date: "2026-12-04",
-    desc: "Pembahasan jadwal kajian bulanan, pembagian tugas divisi editing dan acara, serta program sedekah.",
+    desc: "Pembahasan jadwal kajian rutinan, pembagian divisi editing dan acara, serta program sedekah.",
     imageUrl: "https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=800&q=80"
   }
 ];
@@ -138,19 +127,19 @@ let state = {
 async function loadAllData() {
   if (isCloud && db) {
     const uSnap = await getDocs(collection(db, "users"));
-    state.users = uSnap.empty ? initialUsers : uSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    state.users = uSnap.empty ? [...initialUsers] : uSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
     if (uSnap.empty) {
       for (const u of initialUsers) await setDoc(doc(db, "users", u.id), u);
     }
 
     const aSnap = await getDocs(collection(db, "agendas"));
-    state.agendas = aSnap.empty ? initialAgendas : aSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    state.agendas = aSnap.empty ? [...initialAgendas] : aSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
 
     const attSnap = await getDocs(collection(db, "attendances"));
     state.attendances = attSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
 
     const dSnap = await getDocs(collection(db, "docs"));
-    state.docs = dSnap.empty ? initialDocs : dSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    state.docs = dSnap.empty ? [...initialDocs] : dSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
 
     const reqSnap = await getDocs(collection(db, "unlockRequests"));
     state.unlockRequests = reqSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -192,7 +181,6 @@ async function persistUser(user) {
   if (isCloud && db) await setDoc(doc(db, "users", user.id), user);
 }
 
-// Kompresi gambar otomatis via Canvas agar ringan di HP
 function compressImageFile(file, maxWidth = 800, quality = 0.72) {
   return new Promise((resolve) => {
     const reader = new FileReader();
@@ -235,16 +223,21 @@ function renderNavbarAuth() {
       <button class="btn-outline-gold" id="open-login-btn">
         <i data-lucide="log-in"></i> Masuk
       </button>
+      <button class="btn-primary" id="open-register-btn">
+        <i data-lucide="user-plus"></i> Daftar Akun
+      </button>
     `;
     document.getElementById("open-login-btn").addEventListener("click", () => openAuthModal());
+    document.getElementById("open-register-btn").addEventListener("click", () => openRegisterModal());
     return;
   }
 
   const u = state.currentUser;
+  const roleLabel = u.role === "admin" ? "Admin" : u.divisi || "Member";
   area.innerHTML = `
     <div class="user-chip" id="open-profile-settings-chip" title="Pengaturan Profil">
       <img src="${u.avatar}" alt="${u.name}" />
-      <span>${u.name} (${u.role.toUpperCase()})</span>
+      <span>${u.name} (${roleLabel})</span>
     </div>
     <button class="btn-sm btn-reject" id="logout-btn">Keluar</button>
   `;
@@ -260,7 +253,6 @@ function renderNavbarAuth() {
 function renderAnnouncementBanner() {
   const banner = document.getElementById("announcement-banner");
   const textEl = document.getElementById("announcement-text");
-  // Pengumuman kajian rutinan tampil untuk akun terdaftar yang sedang login
   if (state.currentUser && state.agendas.length > 0) {
     const latest = state.agendas[state.agendas.length - 1];
     textEl.innerHTML = `<strong>${latest.title} (${latest.time}):</strong> ${latest.announcement}`;
@@ -275,7 +267,299 @@ document.getElementById("close-announcement-btn").addEventListener("click", () =
 });
 
 // =========================================================================
-// STRUKTUR PENGURUS & ANGGOTA (TAP UNTUK PERKENALAN & INSTAGRAM)
+// PENDAFTARAN AKUN BARU + KODE KONFIRMASI
+// =========================================================================
+let generatedOtp = "";
+let otpVerifiedContact = "";
+let otpExpiresAt = 0;
+
+const registerModal = document.getElementById("register-modal");
+const registerForm = document.getElementById("register-form");
+const otpStatusMsg = document.getElementById("otp-status-msg");
+
+function openRegisterModal() {
+  generatedOtp = "";
+  otpVerifiedContact = "";
+  otpStatusMsg.textContent = "";
+  registerForm.reset();
+  registerModal.classList.remove("hidden");
+}
+
+document.getElementById("close-register-modal").addEventListener("click", () => {
+  registerModal.classList.add("hidden");
+});
+
+document.getElementById("send-otp-btn").addEventListener("click", async () => {
+  const contactInput = document.getElementById("reg-contact").value.trim();
+  if (!contactInput) {
+    alert("Masukkan email atau nomor HP terlebih dahulu.");
+    return;
+  }
+
+  const isEmail = contactInput.includes("@");
+  generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
+  otpVerifiedContact = contactInput.toLowerCase();
+  otpExpiresAt = Date.now() + 5 * 60 * 1000;
+
+  try {
+    if (isEmail && OTP_GATEWAY_CONFIG.emailjsPublicKey && OTP_GATEWAY_CONFIG.emailjsServiceId && OTP_GATEWAY_CONFIG.emailjsTemplateId) {
+      await fetch("https://api.emailjs.com/api/v1.0/email/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          service_id: OTP_GATEWAY_CONFIG.emailjsServiceId,
+          template_id: OTP_GATEWAY_CONFIG.emailjsTemplateId,
+          user_id: OTP_GATEWAY_CONFIG.emailjsPublicKey,
+          template_params: {
+            to_email: contactInput,
+            otp_code: generatedOtp,
+            app_name: "Pondok Pesantren Online Asy-Syura"
+          }
+        })
+      });
+      otpStatusMsg.textContent = `Kode konfirmasi telah dikirim ke email ${contactInput}.`;
+    } else if (!isEmail && OTP_GATEWAY_CONFIG.waWebhookUrl) {
+      await fetch(OTP_GATEWAY_CONFIG.waWebhookUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(OTP_GATEWAY_CONFIG.waApiToken ? { Authorization: `Bearer ${OTP_GATEWAY_CONFIG.waApiToken}` } : {})
+        },
+        body: JSON.stringify({
+          target: contactInput,
+          message: `[Asy-Syura] Kode konfirmasi pendaftaran akun Anda: ${generatedOtp} (berlaku 5 menit).`
+        })
+      });
+      otpStatusMsg.textContent = `Kode konfirmasi telah dikirim ke nomor ${contactInput}.`;
+    } else {
+      otpStatusMsg.innerHTML = `Kode konfirmasi untuk <strong>${contactInput}</strong>: <strong style="color:#fbbf24;">${generatedOtp}</strong> (berlaku 5 menit).`;
+    }
+  } catch (err) {
+    otpStatusMsg.innerHTML = `Gateway belum aktif, gunakan kode uji untuk <strong>${contactInput}</strong>: <strong style="color:#fbbf24;">${generatedOtp}</strong>`;
+  }
+});
+
+registerForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const fullName = document.getElementById("reg-fullname").value.trim();
+  const contact = document.getElementById("reg-contact").value.trim();
+  const inputOtp = document.getElementById("reg-otp-code").value.trim();
+  const password = document.getElementById("reg-password").value;
+  const divisi = document.getElementById("reg-divisi").value.trim() || "Member";
+
+  if (!generatedOtp || Date.now() > otpExpiresAt) {
+    alert("Kode konfirmasi belum dikirim atau sudah kedaluwarsa. Klik 'Kirim Kode' lagi.");
+    return;
+  }
+
+  if (contact.toLowerCase() !== otpVerifiedContact) {
+    alert("Email atau nomor HP berubah setelah kode dikirim. Kirim ulang kode konfirmasi.");
+    return;
+  }
+
+  if (inputOtp !== generatedOtp) {
+    alert("Kode konfirmasi tidak sesuai.");
+    return;
+  }
+
+  if (password.length < 6) {
+    alert("Kata sandi minimal 6 karakter.");
+    return;
+  }
+
+  const isEmail = contact.includes("@");
+  const normalizedEmail = isEmail ? contact.toLowerCase() : `${contact.replace(/\D/g, "")}@member.asysyura.id`;
+
+  const alreadyExists = state.users.some(
+    (u) => u.email.toLowerCase() === normalizedEmail || (u.phone && u.phone === contact)
+  );
+  if (alreadyExists) {
+    alert("Akun dengan email atau nomor HP tersebut sudah terdaftar.");
+    return;
+  }
+
+  const newAccount = {
+    id: "usr-" + Date.now(),
+    name: fullName,
+    email: normalizedEmail,
+    phone: isEmail ? "" : contact,
+    password: btoa(password),
+    role: "member",
+    divisi,
+    ig: "https://instagram.com",
+    bio: `Anggota Asy-Syura (${divisi})`,
+    avatar: defaultAvatar(fullName),
+    failedAttempts: 0,
+    locked: false,
+    unlockRequested: false,
+    allowDirectReset: false
+  };
+
+  state.users.push(newAccount);
+  saveLocalState();
+  if (isCloud && db) await setDoc(doc(db, "users", newAccount.id), newAccount);
+
+  state.currentUser = newAccount;
+  sessionStorage.setItem("asy_session_uid", newAccount.id);
+
+  registerForm.reset();
+  generatedOtp = "";
+  registerModal.classList.add("hidden");
+  renderAll();
+  alert(`Pendaftaran berhasil! Selamat datang, ${fullName}.`);
+});
+
+// =========================================================================
+// LOGIN, KUNCI OTOMATIS (>4x GAGAL), & KONFIRMASI RESET SANDI ADMIN
+// =========================================================================
+const authModal = document.getElementById("auth-modal");
+const loginForm = document.getElementById("login-form");
+const directResetForm = document.getElementById("direct-reset-form");
+const loginAlert = document.getElementById("login-alert");
+const lockActionBox = document.getElementById("lock-action-box");
+
+let pendingLockedUserIdentifier = "";
+
+function openAuthModal() {
+  loginForm.classList.remove("hidden");
+  directResetForm.classList.add("hidden");
+  loginAlert.classList.add("hidden");
+  lockActionBox.classList.add("hidden");
+  pendingLockedUserIdentifier = "";
+  authModal.classList.remove("hidden");
+}
+
+document.getElementById("close-auth-modal").addEventListener("click", () => {
+  authModal.classList.add("hidden");
+});
+
+function findUserByIdentifier(identifier) {
+  const clean = identifier.trim().toLowerCase();
+  return state.users.find(
+    (u) => u.email.toLowerCase() === clean || (u.phone && u.phone.toLowerCase() === clean)
+  );
+}
+
+loginForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const identifier = document.getElementById("login-identifier").value.trim();
+  const password = document.getElementById("login-password").value;
+  const encodedPass = btoa(password);
+
+  loginAlert.classList.add("hidden");
+  lockActionBox.classList.add("hidden");
+
+  const user = findUserByIdentifier(identifier);
+
+  if (!user) {
+    loginAlert.textContent = "Email/nomor HP atau kata sandi salah.";
+    loginAlert.classList.remove("hidden");
+    return;
+  }
+
+  if (user.locked) {
+    pendingLockedUserIdentifier = identifier;
+    if (user.allowDirectReset) {
+      loginForm.classList.add("hidden");
+      directResetForm.classList.remove("hidden");
+      document.getElementById("reset-target-account").value = user.phone || user.email;
+      return;
+    }
+    loginAlert.textContent = `Akun ${user.phone || user.email} TERKUNCI karena gagal login lebih dari 4 kali.`;
+    loginAlert.classList.remove("hidden");
+    lockActionBox.classList.remove("hidden");
+    return;
+  }
+
+  if (user.password !== encodedPass) {
+    user.failedAttempts = (user.failedAttempts || 0) + 1;
+    if (user.failedAttempts > 4) {
+      user.locked = true;
+      user.allowDirectReset = false;
+      pendingLockedUserIdentifier = identifier;
+      await persistUser(user);
+      loginAlert.textContent = `Gagal login ${user.failedAttempts} kali (lebih dari 4x). Akun terkunci otomatis dan tidak bisa dibuka lewat lupa sandi biasa.`;
+      loginAlert.classList.remove("hidden");
+      lockActionBox.classList.remove("hidden");
+    } else {
+      await persistUser(user);
+      loginAlert.textContent = `Email/nomor HP atau kata sandi salah. Percobaan gagal: ${user.failedAttempts}/4.`;
+      loginAlert.classList.remove("hidden");
+    }
+    return;
+  }
+
+  user.failedAttempts = 0;
+  user.locked = false;
+  user.allowDirectReset = false;
+  await persistUser(user);
+
+  state.currentUser = user;
+  sessionStorage.setItem("asy_session_uid", user.id);
+  loginForm.reset();
+  authModal.classList.add("hidden");
+  renderAll();
+});
+
+document.getElementById("send-unlock-confirm-btn").addEventListener("click", async () => {
+  if (!pendingLockedUserIdentifier) return;
+  const user = findUserByIdentifier(pendingLockedUserIdentifier);
+  if (!user) return;
+
+  user.unlockRequested = true;
+  await persistUser(user);
+
+  const accountLabel = user.phone || user.email;
+  const existingReq = state.unlockRequests.find(
+    (r) => (r.account || r.email).toLowerCase() === accountLabel.toLowerCase() && r.status === "pending"
+  );
+  if (!existingReq) {
+    const newReq = {
+      id: "req-" + Date.now(),
+      userId: user.id,
+      name: user.name,
+      account: accountLabel,
+      email: user.email,
+      status: "pending",
+      requestedAt: new Date().toLocaleString("id-ID")
+    };
+    state.unlockRequests.unshift(newReq);
+    saveLocalState();
+    if (isCloud && db) await setDoc(doc(db, "unlockRequests", newReq.id), newReq);
+  }
+
+  lockActionBox.innerHTML = `<p class="success-text">Konfirmasi terkirim ke Dashboard Admin. Silakan tunggu persetujuan admin.</p>`;
+  renderAdminDashboard();
+});
+
+directResetForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const targetAccount = document.getElementById("reset-target-account").value.trim();
+  const newPass = document.getElementById("new-password-input").value;
+  if (newPass.length < 6) {
+    alert("Kata sandi baru minimal 6 karakter.");
+    return;
+  }
+
+  const user = findUserByIdentifier(targetAccount);
+  if (!user || !user.allowDirectReset) return;
+
+  user.password = btoa(newPass);
+  user.locked = false;
+  user.failedAttempts = 0;
+  user.unlockRequested = false;
+  user.allowDirectReset = false;
+  await persistUser(user);
+
+  directResetForm.reset();
+  authModal.classList.add("hidden");
+  renderAll();
+  alert("Kata sandi baru berhasil disimpan! Silakan masuk dengan kata sandi baru.");
+});
+
+// =========================================================================
+// STRUKTUR PENGURUS & ANGGOTA (TAP PERKENALAN & INSTAGRAM)
 // =========================================================================
 function renderMembersGrid() {
   const grid = document.getElementById("members-grid");
@@ -286,7 +570,7 @@ function renderMembersGrid() {
         <div class="avatar-ring">
           <img src="${u.avatar}" alt="${u.name}" />
         </div>
-        <span class="role-badge">${u.divisi}</span>
+        <span class="role-badge">${u.role === "admin" ? "Admin" : u.divisi}</span>
         <h4>${u.name}</h4>
         <p class="muted-sm">${u.bio || "Anggota Pondok Pesantren Online Asy-Syura"}</p>
         <span class="tap-hint">Tap untuk perkenalan & Instagram →</span>
@@ -300,7 +584,7 @@ window.openMemberDetail = (userId) => {
   const u = state.users.find((x) => x.id === userId);
   if (!u) return;
   document.getElementById("detail-avatar").src = u.avatar;
-  document.getElementById("detail-divisi").textContent = u.divisi;
+  document.getElementById("detail-divisi").textContent = u.role === "admin" ? "Admin" : u.divisi;
   document.getElementById("detail-name").textContent = u.name;
   document.getElementById("detail-bio").textContent = u.bio || "Anggota Asy-Syura.";
   const igBtn = document.getElementById("detail-ig-link");
@@ -314,7 +598,7 @@ document.getElementById("close-member-detail").addEventListener("click", () => {
 });
 
 // =========================================================================
-// PENGATURAN PROFIL MANDIRI (GANTI NAMA & FOTO PROFIL)
+// PENGATURAN PROFIL MANDIRI
 // =========================================================================
 let tempProfilePhoto = "";
 
@@ -357,151 +641,7 @@ document.getElementById("profile-settings-form").addEventListener("submit", asyn
 });
 
 // =========================================================================
-// LOGIN, KUNCI OTOMATIS (>4x GAGAL), & KONFIRMASI RESET SANDI ADMIN
-// =========================================================================
-const authModal = document.getElementById("auth-modal");
-const loginForm = document.getElementById("login-form");
-const directResetForm = document.getElementById("direct-reset-form");
-const loginAlert = document.getElementById("login-alert");
-const lockActionBox = document.getElementById("lock-action-box");
-
-let pendingLockedUserEmail = "";
-
-function openAuthModal() {
-  loginForm.classList.remove("hidden");
-  directResetForm.classList.add("hidden");
-  loginAlert.classList.add("hidden");
-  lockActionBox.classList.add("hidden");
-  pendingLockedUserEmail = "";
-  authModal.classList.remove("hidden");
-}
-
-document.getElementById("close-auth-modal").addEventListener("click", () => {
-  authModal.classList.add("hidden");
-});
-
-loginForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const email = document.getElementById("login-email").value.trim().toLowerCase();
-  const password = document.getElementById("login-password").value;
-  const encodedPass = btoa(password);
-
-  loginAlert.classList.add("hidden");
-  lockActionBox.classList.add("hidden");
-
-  const user = state.users.find((u) => u.email.toLowerCase() === email);
-
-  if (!user) {
-    loginAlert.textContent = "Email atau kata sandi salah.";
-    loginAlert.classList.remove("hidden");
-    return;
-  }
-
-  // Jika akun terkunci (> 4x gagal login)
-  if (user.locked) {
-    pendingLockedUserEmail = user.email;
-    if (user.allowDirectReset) {
-      // Admin sudah menyetujui konfirmasi -> tampilkan form reset tanpa sandi lama
-      loginForm.classList.add("hidden");
-      directResetForm.classList.remove("hidden");
-      document.getElementById("reset-target-email").value = user.email;
-      return;
-    }
-    loginAlert.textContent = `Akun ${user.email} TERKUNCI karena melebihi batas 4x gagal login.`;
-    loginAlert.classList.remove("hidden");
-    lockActionBox.classList.remove("hidden");
-    return;
-  }
-
-  // Cek kecocokan password
-  if (user.password !== encodedPass) {
-    user.failedAttempts = (user.failedAttempts || 0) + 1;
-    // Jika lebih dari 4x gagal login -> kunci akun otomatis
-    if (user.failedAttempts > 4) {
-      user.locked = true;
-      user.allowDirectReset = false;
-      pendingLockedUserEmail = user.email;
-      await persistUser(user);
-      loginAlert.textContent = `Gagal login ${user.failedAttempts} kali (lebih dari 4x). Akun terkunci otomatis dan tidak bisa dibuka lewat lupa sandi biasa.`;
-      loginAlert.classList.remove("hidden");
-      lockActionBox.classList.remove("hidden");
-    } else {
-      await persistUser(user);
-      loginAlert.textContent = `Email atau kata sandi salah. Percobaan gagal: ${user.failedAttempts}/4.`;
-      loginAlert.classList.remove("hidden");
-    }
-    return;
-  }
-
-  // Login berhasil -> reset counter gagal
-  user.failedAttempts = 0;
-  user.locked = false;
-  user.allowDirectReset = false;
-  await persistUser(user);
-
-  state.currentUser = user;
-  sessionStorage.setItem("asy_session_uid", user.id);
-  loginForm.reset();
-  authModal.classList.add("hidden");
-  renderAll();
-});
-
-// Tombol konfirmasi ke admin saat akun terkunci
-document.getElementById("send-unlock-confirm-btn").addEventListener("click", async () => {
-  if (!pendingLockedUserEmail) return;
-  const user = state.users.find((u) => u.email.toLowerCase() === pendingLockedUserEmail.toLowerCase());
-  if (!user) return;
-
-  user.unlockRequested = true;
-  await persistUser(user);
-
-  const existingReq = state.unlockRequests.find((r) => r.email.toLowerCase() === user.email.toLowerCase() && r.status === "pending");
-  if (!existingReq) {
-    const newReq = {
-      id: "req-" + Date.now(),
-      userId: user.id,
-      name: user.name,
-      email: user.email,
-      status: "pending",
-      requestedAt: new Date().toLocaleString("id-ID")
-    };
-    state.unlockRequests.unshift(newReq);
-    saveLocalState();
-    if (isCloud && db) await setDoc(doc(db, "unlockRequests", newReq.id), newReq);
-  }
-
-  lockActionBox.innerHTML = `<p class="success-text">Permintaan konfirmasi telah dikirim ke Dashboard Pesan Admin. Silakan tunggu persetujuan admin.</p>`;
-  renderAdminDashboard();
-});
-
-// Reset password baru tanpa memasukkan sandi lama (setelah disetujui Admin)
-directResetForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const targetEmail = document.getElementById("reset-target-email").value.trim().toLowerCase();
-  const newPass = document.getElementById("new-password-input").value;
-  if (newPass.length < 6) {
-    alert("Kata sandi baru minimal 6 karakter.");
-    return;
-  }
-
-  const user = state.users.find((u) => u.email.toLowerCase() === targetEmail);
-  if (!user || !user.allowDirectReset) return;
-
-  user.password = btoa(newPass);
-  user.locked = false;
-  user.failedAttempts = 0;
-  user.unlockRequested = false;
-  user.allowDirectReset = false;
-  await persistUser(user);
-
-  directResetForm.reset();
-  authModal.classList.add("hidden");
-  renderAll();
-  alert("Kata sandi baru berhasil disimpan! Silakan masuk menggunakan kata sandi baru.");
-});
-
-// =========================================================================
-// AGENDA RUTINAN & PERABSENSIAN (WAJIB LOGIN + SCREENSHOT BUKTI)
+// AGENDA RUTINAN & PERABSENSIAN
 // =========================================================================
 let tempAbsensiProof = "";
 
@@ -600,7 +740,7 @@ document.getElementById("absensi-form").addEventListener("submit", async (e) => 
     divisi: state.currentUser.divisi,
     note: document.getElementById("absensi-note").value.trim(),
     proofImage: tempAbsensiProof,
-    status: "pending", // pending | approved | rejected
+    status: "pending",
     submittedAt: new Date().toLocaleString("id-ID")
   };
 
@@ -872,7 +1012,7 @@ document.getElementById("sedekah-form").addEventListener("submit", async (e) => 
 });
 
 // =========================================================================
-// DASHBOARD ADMIN (BUAT AKUN MEMBER, LABEL DIVISI, PERSETUJUAN UNLOCK)
+// DASHBOARD KHUSUS ADMIN
 // =========================================================================
 function renderAdminDashboard() {
   const dash = document.getElementById("admin-dashboard");
@@ -880,38 +1020,37 @@ function renderAdminDashboard() {
   dash.classList.toggle("hidden", !isAdmin);
   if (!isAdmin) return;
 
-  // Render permintaan konfirmasi buka kunci akun
   const reqContainer = document.getElementById("unlock-requests-list");
   if (state.unlockRequests.length === 0) {
     reqContainer.innerHTML = `<p class="muted-sm">Belum ada permintaan buka kunci akun.</p>`;
   } else {
     reqContainer.innerHTML = state.unlockRequests
-      .map(
-        (r) => `
-        <div class="req-item">
-          <strong>${r.name}</strong> (${r.email})
-          <div class="muted-sm">Waktu: ${r.requestedAt} • Status: ${r.status}</div>
-          ${
-            r.status === "pending"
-              ? `<button class="btn-sm btn-approve mt-1" onclick="approveUnlockRequest('${r.id}', '${r.email}')">
-                  Setujui Reset Sandi (Tanpa Sandi Lama)
-                </button>`
-              : `<span class="status-pill status-approved mt-1">Disetujui</span>`
-          }
-        </div>
-      `
-      )
+      .map((r) => {
+        const acc = r.account || r.email;
+        return `
+          <div class="req-item">
+            <strong>${r.name}</strong> (${acc})
+            <div class="muted-sm">Waktu: ${r.requestedAt} • Status: ${r.status}</div>
+            ${
+              r.status === "pending"
+                ? `<button class="btn-sm btn-approve mt-1" onclick="approveUnlockRequest('${r.id}', '${acc.replace(/'/g, "\\'")}')">
+                    Setujui Reset Sandi (Tanpa Sandi Lama)
+                  </button>`
+                : `<span class="status-pill status-approved mt-1">Disetujui</span>`
+            }
+          </div>
+        `;
+      })
       .join("");
   }
 
-  // Render daftar akun terdaftar & edit divisi
   const usersWrap = document.getElementById("registered-users-list");
   usersWrap.innerHTML = state.users
     .map(
       (u) => `
       <div class="user-row-card">
-        <strong>${u.name}</strong> <span class="role-badge">${u.role}</span>
-        <div class="muted-sm">${u.email}</div>
+        <strong>${u.name}</strong> <span class="role-badge">${u.role === "admin" ? "Admin" : u.divisi}</span>
+        <div class="muted-sm">${u.phone || u.email}</div>
         <div class="mt-1">Divisi: <strong>${u.divisi}</strong></div>
         <div class="muted-sm">Status: ${u.locked ? "Terkunci (>4x gagal)" : "Aktif"}</div>
         <button class="btn-sm btn-outline-gold mt-1" onclick="adminChangeDivision('${u.id}')">Ubah Label Divisi</button>
@@ -926,21 +1065,25 @@ document.getElementById("create-member-form").addEventListener("submit", async (
   if (state.currentUser?.role !== "admin") return;
 
   const name = document.getElementById("new-member-name").value.trim();
-  const email = document.getElementById("new-member-email").value.trim().toLowerCase();
+  const contact = document.getElementById("new-member-contact").value.trim();
   const rawPass = document.getElementById("new-member-pass").value;
-  const divisi = document.getElementById("new-member-divisi").value.trim();
+  const divisi = document.getElementById("new-member-divisi").value.trim() || "Member";
   const ig = document.getElementById("new-member-ig").value.trim();
   const bio = document.getElementById("new-member-bio").value.trim();
 
-  if (state.users.some((u) => u.email.toLowerCase() === email)) {
-    alert("Email sudah terdaftar!");
+  const isEmail = contact.includes("@");
+  const normalizedEmail = isEmail ? contact.toLowerCase() : `${contact.replace(/\D/g, "")}@member.asysyura.id`;
+
+  if (state.users.some((u) => u.email.toLowerCase() === normalizedEmail || (u.phone && u.phone === contact))) {
+    alert("Akun sudah terdaftar!");
     return;
   }
 
   const newUser = {
     id: "usr-" + Date.now(),
     name,
-    email,
+    email: normalizedEmail,
+    phone: isEmail ? "" : contact,
     password: btoa(rawPass),
     role: "member",
     divisi,
@@ -962,12 +1105,12 @@ document.getElementById("create-member-form").addEventListener("submit", async (
   alert(`Akun member ${name} (${divisi}) berhasil dibuat!`);
 });
 
-window.approveUnlockRequest = async (reqId, email) => {
+window.approveUnlockRequest = async (reqId, account) => {
   if (state.currentUser?.role !== "admin") return;
   const reqObj = state.unlockRequests.find((r) => r.id === reqId);
   if (reqObj) reqObj.status = "approved";
 
-  const user = state.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+  const user = findUserByIdentifier(account);
   if (user) {
     user.allowDirectReset = true;
     user.unlockRequested = false;
@@ -977,7 +1120,7 @@ window.approveUnlockRequest = async (reqId, email) => {
   saveLocalState();
   if (isCloud && db) await updateDoc(doc(db, "unlockRequests", reqId), { status: "approved" });
   renderAdminDashboard();
-  alert(`Permintaan untuk ${email} disetujui. Pengguna kini dapat mengatur kata sandi baru tanpa memasukkan sandi lama.`);
+  alert(`Permintaan untuk ${account} disetujui. Pengguna dapat mengatur kata sandi baru tanpa memasukkan sandi lama.`);
 };
 
 window.adminChangeDivision = async (userId) => {
