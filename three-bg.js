@@ -25,7 +25,7 @@ ring.rotation.x = Math.PI / 3;
 ornamentGroup.add(star1, star2, ring);
 
 const pGeo = new THREE.BufferGeometry();
-const pCount = 220;
+const pCount = 200;
 const pPos = new Float32Array(pCount * 3);
 for (let i = 0; i < pCount * 3; i++) pPos[i] = (Math.random() - 0.5) * 42;
 pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
@@ -34,7 +34,7 @@ const pMesh = new THREE.Points(pGeo, new THREE.PointsMaterial({
   size: 0.12,
   color: 0xfde68a,
   transparent: true,
-  opacity: 0.62
+  opacity: 0.6
 }));
 scene.add(pMesh);
 
@@ -53,7 +53,6 @@ window.addEventListener('mousemove', (e) => updatePointer(e.clientX, e.clientY))
 window.addEventListener('touchmove', (e) => {
   if (e.touches.length > 0) updatePointer(e.touches[0].clientX, e.touches[0].clientY);
 }, { passive: true });
-
 window.addEventListener('scroll', () => { scrollY = window.scrollY; }, { passive: true });
 
 const clock = new THREE.Clock();
