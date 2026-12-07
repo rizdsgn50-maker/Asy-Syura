@@ -48,7 +48,6 @@ body {
   border-color: rgba(251, 191, 36, 0.48);
 }
 
-/* Navbar */
 .navbar {
   position: sticky;
   top: 0;
@@ -92,7 +91,7 @@ body {
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 1.15rem;
+  gap: 1.1rem;
 }
 
 .nav-links a {
@@ -109,7 +108,7 @@ body {
 .auth-nav-area {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.55rem;
   flex-wrap: wrap;
 }
 
@@ -139,7 +138,6 @@ body {
   color: var(--gold-primary);
 }
 
-/* Announcement Banner */
 .announcement-banner {
   background: linear-gradient(90deg, rgba(16, 185, 129, 0.22), rgba(251, 191, 36, 0.2));
   border-bottom: 1px solid var(--gold-primary);
@@ -170,7 +168,6 @@ body {
   border-radius: 50px;
 }
 
-/* Buttons */
 .btn-primary {
   display: inline-flex;
   align-items: center;
@@ -179,10 +176,10 @@ body {
   background: linear-gradient(135deg, #10b981, #059669);
   color: #fff;
   border: none;
-  padding: 0.75rem 1.3rem;
+  padding: 0.72rem 1.25rem;
   border-radius: 12px;
   font-weight: 600;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   cursor: pointer;
   text-decoration: none;
 }
@@ -195,10 +192,10 @@ body {
   background: rgba(255, 255, 255, 0.05);
   color: var(--text-main);
   border: 1px solid var(--glass-border);
-  padding: 0.75rem 1.3rem;
+  padding: 0.72rem 1.25rem;
   border-radius: 12px;
   font-weight: 600;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   cursor: pointer;
   text-decoration: none;
 }
@@ -206,11 +203,12 @@ body {
 .btn-outline-gold {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   background: var(--gold-soft);
   color: var(--gold-primary);
   border: 1px solid var(--gold-primary);
-  padding: 0.5rem 0.95rem;
+  padding: 0.52rem 0.95rem;
   border-radius: 10px;
   font-weight: 600;
   font-size: 0.82rem;
@@ -247,7 +245,6 @@ body {
   border: 1px solid rgba(239, 68, 68, 0.4);
 }
 
-/* Hero */
 .hero {
   min-height: 76vh;
   display: flex;
@@ -301,7 +298,6 @@ body {
   flex-wrap: wrap;
 }
 
-/* Sections */
 .section {
   padding: 4rem 5%;
   max-width: 1200px;
@@ -334,7 +330,6 @@ body {
   font-size: clamp(1.5rem, 3.5vw, 2.2rem);
 }
 
-/* Moto */
 .moto-banner {
   padding: 2rem;
   text-align: center;
@@ -383,7 +378,6 @@ body {
   margin-bottom: 0.8rem;
 }
 
-/* Members Grid (Tap untuk perkenalan & IG) */
 .members-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
@@ -440,7 +434,6 @@ body {
   color: var(--emerald-accent);
 }
 
-/* Agenda & Absensi */
 .agenda-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -520,7 +513,6 @@ body {
   color: #fca5a5;
 }
 
-/* Filter & Gallery */
 .filter-bar {
   display: flex;
   gap: 0.6rem;
@@ -588,7 +580,6 @@ body {
   flex-direction: column;
 }
 
-/* Sedekah */
 .sedekah-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
@@ -623,7 +614,6 @@ body {
   letter-spacing: 1px;
 }
 
-/* Admin Dashboard */
 .admin-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
@@ -663,7 +653,6 @@ body {
   font-size: 0.85rem;
 }
 
-/* Modals & Form */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -788,6 +777,17 @@ input, select, textarea {
   max-height: 75vh;
   object-fit: contain;
   border-radius: 12px;
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: all 0.65s ease-out;
+}
+
+.reveal.active {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .footer {
